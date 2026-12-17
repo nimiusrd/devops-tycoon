@@ -16,6 +16,7 @@
 - 画面の見た目を一括確認するには `npm run gallery`（seed 固定で主要画面を撮影し `gallery/index.html` に一覧を生成。デザイン確認用でコミット対象外）。
 - Playwright 管理外の Chromium を使う場合は、`PLAYWRIGHT_CHROMIUM=<実行ファイル>` または `GALLERY_CHROMIUM=<実行ファイル>` を指定する。
 - E2E は通常実行から実WebGLと `@pixi` 視覚回帰を検証する。`npm run test:e2e:pixi` で描画テストだけを実行できる。ベースラインスナップショットに依存する。
+- CI の E2E は `main` の日次です。PR で回すときはローカルの `npm run test:e2e` か、ラベル `run-e2e` を使います。
 - スプリント・部署・全社の動的盤面は PixiJS（WebGL）に統一する。DOM版への切替は廃止。WebGLの準備中・初期化失敗時は自動進行を止め、失敗時は再試行を案内する。HUD・操作・状態の要約はHTMLを使う。
 
 ## Codex / Dev Container 実行環境

@@ -67,13 +67,14 @@ export function planPullRequestRunCancellation({
   return { superseded: false, cancelRunIds };
 }
 
-export function workflowRunsPath(repository, headBranch) {
+export function workflowRunsPath(repository, headBranch, workflowFile = 'ci.yml') {
+  assertPattern(workflowFile, /^[A-Za-z0-9._-]+$/, 'workflowFile');
   const params = new URLSearchParams({
     event: 'pull_request',
     branch: headBranch,
     per_page: '100',
   });
-  return `repos/${repository}/actions/workflows/ci.yml/runs?${params}`;
+  return `repos/${repository}/actions/workflows/${workflowFile}/runs?${params}`;
 }
 
 export function cancelFailureKind(detail) {
@@ -105,10 +106,11 @@ export function parseWorkflowRunLines(text) {
 }
 
 function listPullRequestRuns(repository, headBranch) {
+  const workflowFile = process.env.WORKFLOW_FILE || 'ci.yml';
   const text = gh([
     'api',
     '--paginate',
-    workflowRunsPath(repository, headBranch),
+    workflowRunsPath(repository, headBranch, workflowFile),
     '--jq',
     '.workflow_runs[] | {id,status,event,head_branch,pull_requests:[.pull_requests[].number]}',
   ]);

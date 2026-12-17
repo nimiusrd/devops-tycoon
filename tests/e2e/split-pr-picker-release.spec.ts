@@ -1,10 +1,12 @@
 /**
  * 盤面に重なる「分割するPRを選ぶ」の上で離しても、PR分割を確定しない（#1234 の回帰）。
- * マウスとタッチ、ピッカー本体と取消ボタンを見る。
+ * マウスとタッチで、取消、ピッカーが受ける面、狭幅の余白（下に粒がない位置）を見る。
  */
 import type { CDPSession, Page } from '@playwright/test';
 import { beginPublicSprint, expandSprintInterventionsIfCollapsed, expect, test } from './fixtures';
 import { designToClient, readBoardCanvasFrame } from './boardCanvasPoint';
+import { hitTestClientBoardDot } from '../../src/render/boardDragHit';
+import { planBoardDrag } from '../../src/render/boardDragPlan';
 import { planBoardScene } from '../../src/render/boardScene';
 import { presentBoardDots } from '../../src/render/boardPixiView';
 import { splitPrCandidates } from '../../src/sim/assignTask';
@@ -126,9 +128,12 @@ async function readGrabDot(page: Page, picker: Box): Promise<{ id: number; x: nu
 
 async function readReleasePoints(page: Page): Promise<{
   pickerBox: Box;
-  picker: Point;
+  /** 取消以外で、ピッカー自身がポインタを受ける点。狭幅の余白は含まない。 */
+  pickerBody: Point | null;
   cancel: Point;
   cancelOverlapsBoard: boolean;
+  /** 狭幅の余白。ポインタは盤面へ抜け、下に分割対象の粒がない。 */
+  padding: Point | null;
 }> {
   const frame = await readBoardCanvasFrame(page);
   const board: Box = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
@@ -145,28 +150,46 @@ async function readReleasePoints(page: Page): Promise<{
   const cancelPoint = cancelOnBoard
     ? sampleInside(cancelOnBoard, null)
     : { x: cancel.x + cancel.width / 2, y: cancel.y + cancel.height / 2 };
-  const pickerElementPoint = await page.evaluate((box) => {
-    const step = 6;
-    let onCancel: { x: number; y: number } | null = null;
+  const overlap = pickerOnBoard!;
+  const scanned = await page.evaluate((box) => {
+    const body: { x: number; y: number }[] = [];
+    const passed: { x: number; y: number }[] = [];
+    const step = 4;
     for (let y = box.y + 1; y <= box.y + box.height - 1; y += step) {
       for (let x = box.x + 1; x <= box.x + box.width - 1; x += step) {
         const element = document.elementFromPoint(x, y);
-        if (!element?.closest('.action-target-picker')) continue;
-        if (element.closest('[data-testid="action-target-cancel"]')) {
-          onCancel ??= { x, y };
+        if (!element) continue;
+        if (element.closest('.action-target-picker')) {
+          if (!element.closest('[data-testid="action-target-cancel"]')) body.push({ x, y });
           continue;
         }
-        return { x, y };
+        if (
+          element.closest('[data-testid="board"]') &&
+          !element.closest(
+            '.st-label, .board-flow-summary, .bubble, .board-legend, .pile-overflow, .board-overflow-picker',
+          )
+        ) {
+          passed.push({ x, y });
+        }
       }
     }
-    return onCancel;
-  }, pickerOnBoard!);
-  expect(pickerElementPoint, '盤面に重なるピッカー上の点がない').not.toBeNull();
+    return { body, passed };
+  }, overlap);
+  const sprint = await page.evaluate(() => window.game!.getState().sprint);
+  if (!sprint) throw new Error('スプリントがない');
+  const dragIds = new Set(planBoardDrag(sprint, 'splitPr')?.draggableTaskIds ?? []);
+  const dots = planBoardScene(sprint.tasks).dots;
+  const boardRect = { left: frame.x, top: frame.y, width: frame.width, height: frame.height };
+  const padding =
+    scanned.passed.find(
+      (point) => hitTestClientBoardDot(point.x, point.y, boardRect, dots, dragIds) === null,
+    ) ?? null;
   return {
     pickerBox: picker,
-    picker: pickerElementPoint!,
+    pickerBody: scanned.body[0] ?? null,
     cancel: cancelPoint,
     cancelOverlapsBoard: cancelOnBoard !== null,
+    padding,
   };
 }
 
@@ -231,9 +254,19 @@ for (const viewport of VIEWPORTS) {
         const release = await readReleasePoints(page);
         if (viewport.width <= 390) {
           expect(release.cancelOverlapsBoard, '狭幅では取消ボタンが盤面に重なる').toBe(true);
+          expect(
+            release.padding,
+            '狭幅のピッカー余白（下に粒がない位置）が盤面と重ならない',
+          ).not.toBeNull();
+        }
+        if (viewport.width >= 1024) {
+          expect(release.pickerBody, '広幅のピッカー本体が盤面と重ならない').not.toBeNull();
         }
         const dot = await readGrabDot(page, release.pickerBox);
-        for (const target of [release.picker, release.cancel] as const) {
+        const targets = [release.cancel, release.pickerBody, release.padding].filter(
+          (point): point is Point => point !== null,
+        );
+        for (const target of targets) {
           if (input === 'mouse') {
             await pressDot(page, dot);
             await page.mouse.move(target.x, target.y, { steps: 6 });

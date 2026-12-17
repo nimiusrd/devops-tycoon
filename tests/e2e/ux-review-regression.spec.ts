@@ -77,24 +77,41 @@ async function expectNoHorizontalOverflow(page: Page, label: string): Promise<vo
   expect(extra, `${label} の横溢れ`).toBeLessThanOrEqual(1);
 }
 
-async function expectFocusedTrigger(page: Page, testId: string, label: string): Promise<void> {
-  const trigger = page.getByTestId(testId);
-  await expect(trigger, label).toBeFocused();
+async function expectFocusedTrigger(locator: Locator, label: string): Promise<void> {
+  await expect(locator, label).toBeFocused();
   await expect
-    .poll(() => page.evaluate(() => document.activeElement?.tagName ?? ''), label)
+    .poll(
+      () => locator.evaluate((element) => document.activeElement === element),
+      `${label} の activeElement`,
+    )
+    .toBe(true);
+  await expect
+    .poll(() => locator.evaluate(() => document.activeElement?.tagName ?? ''), label)
     .not.toBe('BODY');
 }
 
-/** リプレイ帯の下へ寄せてから、画面内・非重複・中央ヒットを確認する。 */
+interface ReplayHitOptions {
+  minTouch?: boolean;
+  /**
+   * スクロール 0 で矩形全体が画面内にあること。
+   * fixed / sticky は常にこの条件を見る。画面下の本文は帯との非重複だけを初期条件にする。
+   */
+  initialViewport?: boolean;
+}
+
+/** スクロール前に帯と重ならないことを見てから、到達後の中央ヒットを確認する。 */
 async function assertReplayHit(
   locator: Locator,
   label: string,
-  options?: { minTouch?: boolean },
+  options?: ReplayHitOptions,
 ): Promise<void> {
   await expect(locator, label).toBeVisible();
   const hit = await locator.evaluate((element) => {
-    const banner = document.querySelector('[data-testid="replay-mode-banner"]');
-    const bannerBottom = banner?.getBoundingClientRect().bottom ?? 0;
+    const overlaps = (rect: DOMRect, bannerRect: DOMRect) =>
+      rect.left < bannerRect.right - 0.5 &&
+      rect.right > bannerRect.left + 0.5 &&
+      rect.top < bannerRect.bottom - 0.5 &&
+      rect.bottom > bannerRect.top + 0.5;
     const scrollParent = (node: Element): HTMLElement | null => {
       let current = node.parentElement;
       while (current) {
@@ -106,8 +123,52 @@ async function assertReplayHit(
       }
       return null;
     };
+    const resetScroll = (node: Element) => {
+      let current = node.parentElement;
+      while (current) {
+        if (current instanceof HTMLElement) current.scrollTop = 0;
+        current = current.parentElement;
+      }
+      window.scrollTo(0, 0);
+    };
+    const read = (rect: DOMRect, banner: Element | null) => {
+      const bannerRect = banner?.getBoundingClientRect();
+      const visibleLeft = Math.max(rect.left, 0);
+      const visibleTop = Math.max(rect.top, 0);
+      const visibleRight = Math.min(rect.right, window.innerWidth);
+      const visibleBottom = Math.min(rect.bottom, window.innerHeight);
+      const onScreen = visibleRight - visibleLeft > 1 && visibleBottom - visibleTop > 1;
+      const cx = onScreen ? (visibleLeft + visibleRight) / 2 : rect.left + rect.width / 2;
+      const cy = onScreen ? (visibleTop + visibleBottom) / 2 : rect.top + rect.height / 2;
+      const top = onScreen ? document.elementFromPoint(cx, cy) : null;
+      const bannerEl = banner instanceof HTMLElement ? banner : null;
+      const position = getComputedStyle(element).position;
+      return {
+        top: rect.top,
+        left: rect.left,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        overlapsBanner: bannerRect ? overlaps(rect, bannerRect) : false,
+        onScreen,
+        pinned: position === 'fixed' || position === 'sticky',
+        hitsSelf: top instanceof Node && (top === element || element.contains(top)),
+        hitTag: top instanceof Element ? top.tagName : '',
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        bannerOverflow: bannerEl ? bannerEl.scrollWidth - bannerEl.clientWidth : 0,
+      };
+    };
+
+    resetScroll(element);
+    const banner = document.querySelector('[data-testid="replay-mode-banner"]');
+    const initial = read(element.getBoundingClientRect(), banner);
+
     element.scrollIntoView({ block: 'center', inline: 'nearest' });
     let rect = element.getBoundingClientRect();
+    const bannerBottom = banner?.getBoundingClientRect().bottom ?? 0;
     if (rect.top < bannerBottom - 0.5) {
       const delta = rect.top - (bannerBottom + 8);
       const scroller = scrollParent(element);
@@ -115,45 +176,40 @@ async function assertReplayHit(
       else window.scrollBy(0, delta);
       rect = element.getBoundingClientRect();
     }
-    const bannerRect = banner?.getBoundingClientRect();
-    const overlapsBanner =
-      bannerRect !== undefined &&
-      rect.left < bannerRect.right - 0.5 &&
-      rect.right > bannerRect.left + 0.5 &&
-      rect.top < bannerRect.bottom - 0.5 &&
-      rect.bottom > bannerRect.top + 0.5;
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const top = document.elementFromPoint(cx, cy);
-    const bannerEl = banner instanceof HTMLElement ? banner : null;
-    return {
-      top: rect.top,
-      left: rect.left,
-      right: rect.right,
-      bottom: rect.bottom,
-      width: rect.width,
-      height: rect.height,
-      viewportWidth: window.innerWidth,
-      viewportHeight: window.innerHeight,
-      overlapsBanner,
-      hitsSelf: top instanceof Node && (top === element || element.contains(top)),
-      hitTag: top instanceof Element ? top.tagName : '',
-      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      bannerOverflow: bannerEl ? bannerEl.scrollWidth - bannerEl.clientWidth : 0,
-    };
+    return { initial, reached: read(rect, banner) };
   });
-  expect(hit.top, `${label} の上端`).toBeGreaterThanOrEqual(-0.5);
-  expect(hit.left, `${label} の左端`).toBeGreaterThanOrEqual(-0.5);
-  expect(hit.right, `${label} の右端`).toBeLessThanOrEqual(hit.viewportWidth + 0.5);
-  expect(hit.bottom, `${label} の下端`).toBeLessThanOrEqual(hit.viewportHeight + 0.5);
-  expect(hit.overlapsBanner, `${label} がリプレイ帯と重なっている`).toBe(false);
-  expect(hit.hitsSelf, `${label} の中央ヒット (${hit.hitTag})`).toBe(true);
-  if (options?.minTouch !== false) {
-    expect(hit.width, `${label} のタップ幅`).toBeGreaterThanOrEqual(MIN_TOUCH);
-    expect(hit.height, `${label} のタップ高さ`).toBeGreaterThanOrEqual(MIN_TOUCH);
+
+  expect(hit.initial.overlapsBanner, `${label} の初期表示がリプレイ帯と重なっている`).toBe(false);
+  const requireInitialViewport = options?.initialViewport === true || hit.initial.pinned;
+  if (requireInitialViewport) {
+    expect(hit.initial.top, `${label} の初期上端`).toBeGreaterThanOrEqual(-0.5);
+    expect(hit.initial.left, `${label} の初期左端`).toBeGreaterThanOrEqual(-0.5);
+    expect(hit.initial.right, `${label} の初期右端`).toBeLessThanOrEqual(
+      hit.initial.viewportWidth + 0.5,
+    );
+    expect(hit.initial.bottom, `${label} の初期下端`).toBeLessThanOrEqual(
+      hit.initial.viewportHeight + 0.5,
+    );
   }
-  expect(hit.pageOverflow, `${label} のページ横溢れ`).toBeLessThanOrEqual(1);
-  expect(hit.bannerOverflow, `${label} のリプレイ帯横溢れ`).toBeLessThanOrEqual(1);
+  if (requireInitialViewport || hit.initial.onScreen) {
+    expect(hit.initial.hitsSelf, `${label} の初期中央ヒット (${hit.initial.hitTag})`).toBe(true);
+  }
+  expect(hit.reached.top, `${label} の到達後上端`).toBeGreaterThanOrEqual(-0.5);
+  expect(hit.reached.left, `${label} の到達後左端`).toBeGreaterThanOrEqual(-0.5);
+  expect(hit.reached.right, `${label} の到達後右端`).toBeLessThanOrEqual(
+    hit.reached.viewportWidth + 0.5,
+  );
+  expect(hit.reached.bottom, `${label} の到達後下端`).toBeLessThanOrEqual(
+    hit.reached.viewportHeight + 0.5,
+  );
+  expect(hit.reached.overlapsBanner, `${label} の到達後がリプレイ帯と重なっている`).toBe(false);
+  expect(hit.reached.hitsSelf, `${label} の到達後中央ヒット (${hit.reached.hitTag})`).toBe(true);
+  if (options?.minTouch !== false) {
+    expect(hit.reached.width, `${label} のタップ幅`).toBeGreaterThanOrEqual(MIN_TOUCH);
+    expect(hit.reached.height, `${label} のタップ高さ`).toBeGreaterThanOrEqual(MIN_TOUCH);
+  }
+  expect(hit.reached.pageOverflow, `${label} のページ横溢れ`).toBeLessThanOrEqual(1);
+  expect(hit.reached.bannerOverflow, `${label} のリプレイ帯横溢れ`).toBeLessThanOrEqual(1);
 }
 
 async function openReplayKeyframe(page: Page, index: number): Promise<void> {
@@ -307,12 +363,20 @@ test.describe('UI/UX レビュー回帰', () => {
         const org = page.getByTestId('org-screen');
         await assertReplayHit(page.getByTestId('crumb-team'), `${viewport.name} 現場へ戻る`, {
           minTouch: false,
+          initialViewport: true,
         });
         await assertReplayHit(org.getByTestId('dept-chip-product'), `${viewport.name} 部門チップ`);
-        await assertReplayHit(org.getByTestId('lever-recruitDraft'), `${viewport.name} 全社レバー`);
+        await assertReplayHit(
+          org.getByTestId('lever-recruitDraft'),
+          `${viewport.name} 全社レバー`,
+          {
+            initialViewport: false,
+          },
+        );
         await assertReplayHit(
           org.getByTestId('company-profile-summary'),
           `${viewport.name} この会社が築いたもの`,
+          { initialViewport: false },
         );
 
         await openReplayKeyframe(page, 2);
@@ -326,8 +390,8 @@ test.describe('UI/UX レビュー回帰', () => {
     page,
     browserName,
   }) => {
-    // 320px で会社プロフィールの summary を開くと WebKit のタブが落ちる。Chromium で固定する。
-    test.skip(browserName === 'webkit', 'WebKit が会社プロフィールの開閉でタブを落とす');
+    // 320px で介入欄を開くクリックでも、会社プロフィールの summary でも WebKit のタブが落ちる。
+    test.skip(browserName === 'webkit', 'WebKit が 320px の操作クリックでタブを落とす');
     test.setTimeout(180_000);
     await page.goto('/?renderer=pixi&seed=ux-review-layout');
     await expect(page.getByTestId('title')).toBeVisible();
@@ -354,11 +418,7 @@ test.describe('UI/UX レビュー回帰', () => {
         const before = await readBox(page, 'begin-sprint');
         await activateSummary(summary, browserName);
         await expect(profile).toHaveAttribute('open', '');
-        await expectFocusedTrigger(
-          page,
-          'company-profile-summary',
-          `${viewport.name} プロフィールを開く`,
-        );
+        await expectFocusedTrigger(summary, `${viewport.name} プロフィールを開く`);
         await settleLayout(page);
         expectUnshifted(
           before,
@@ -370,18 +430,10 @@ test.describe('UI/UX レビュー回帰', () => {
           `${viewport.name} プロフィールのタップ高さ`,
         ).toBeGreaterThanOrEqual(MIN_TOUCH);
         await page.keyboard.press('Escape');
-        await expectFocusedTrigger(
-          page,
-          'company-profile-summary',
-          `${viewport.name} プロフィールの Escape`,
-        );
+        await expectFocusedTrigger(summary, `${viewport.name} プロフィールの Escape`);
         await activateSummary(summary, browserName);
         await expect(profile).not.toHaveAttribute('open', '');
-        await expectFocusedTrigger(
-          page,
-          'company-profile-summary',
-          `${viewport.name} プロフィールを閉じる`,
-        );
+        await expectFocusedTrigger(summary, `${viewport.name} プロフィールを閉じる`);
         if (viewport.width === 320) await expectNoHorizontalOverflow(page, '編成 320');
       });
     }
@@ -429,6 +481,7 @@ test.describe('UI/UX レビュー回帰', () => {
           await readBox(page, 'action-bar'),
           `${viewport.name} 出来事 1件→2件の介入バー`,
         );
+        // 要約は単一テキストなので、client rect の数が折り返し行数になる。
         const summaryLines = await page.getByTestId('event-ticker-summary').evaluate((element) => {
           const range = document.createRange();
           range.selectNodeContents(element);

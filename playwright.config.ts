@@ -92,6 +92,11 @@ export default defineConfig({
       use: { ...devices['Desktop Safari'] },
       testMatch: /how-to-play-modal/,
     },
+    {
+      name: 'webkit-ux-review-regression',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: /ux-review-regression/,
+    },
   ],
   webServer: {
     command: `npm run ${process.env.PLAYWRIGHT_PREVIEW === '1' ? 'preview' : 'dev'} -- --host ${HOST} --port ${PORT} --strictPort`,

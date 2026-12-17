@@ -99,6 +99,19 @@ function blocksBoardTarget(target: EventTarget | null): boolean {
   );
 }
 
+function clientInsideBoard(
+  clientX: number,
+  clientY: number,
+  rect: { left: number; top: number; width: number; height: number },
+): boolean {
+  return (
+    clientX >= rect.left &&
+    clientX <= rect.left + rect.width &&
+    clientY >= rect.top &&
+    clientY <= rect.top + rect.height
+  );
+}
+
 function Station({
   s,
   dropTarget,
@@ -473,21 +486,30 @@ export function Board({
     overflowHiddenIds.length > 0 &&
     overflowPickerOverflow > 0;
   const interactive = usePixi && armedAction !== null && onDragComplete != null && dragPlan != null;
+  const splitGesture =
+    gesture?.action === 'splitPr' && gesture.action === armedAction ? gesture : null;
+  const pointerInside =
+    pointer !== null && clientInsideBoard(pointer.clientX, pointer.clientY, pointer.rect);
   // 元のsceneで逆引きし、強調による前面化が次のヒット順を変えないようにする。
+  // PR分割は指を置いた粒を固定し、移動中に山がずれても選び直さない（#978）。
   const previewTaskId =
     !interactive || !pointer || pointer.action !== armedAction || pointer.blocked
       ? null
-      : gesture?.action === 'assignTask'
-        ? dragIds.has(gesture.taskId)
-          ? gesture.taskId
+      : splitGesture
+        ? pointerInside && dragIds.has(splitGesture.taskId)
+          ? splitGesture.taskId
           : null
-        : hitTestClientBoardDot(
-            pointer.clientX,
-            pointer.clientY,
-            pointer.rect,
-            scene.dots,
-            dragIds,
-          );
+        : gesture?.action === 'assignTask'
+          ? dragIds.has(gesture.taskId)
+            ? gesture.taskId
+            : null
+          : hitTestClientBoardDot(
+              pointer.clientX,
+              pointer.clientY,
+              pointer.rect,
+              scene.dots,
+              dragIds,
+            );
   const dragTaskId =
     interactive &&
     gesture?.action === 'assignTask' &&
@@ -606,61 +628,38 @@ export function Board({
         !input.dragPlan
       )
         return;
+      if (!input.dragIds.has(currentGesture.taskId)) return;
       let clientX = event.clientX;
       let clientY = event.clientY;
-      const atPointerUp = hitTestClientBoardDot(
-        clientX,
-        clientY,
-        released.rect,
-        input.dots,
-        input.dragIds,
-      );
       const unreliablePointerUp =
         !Number.isFinite(event.clientX) ||
         !Number.isFinite(event.clientY) ||
         (event.clientX === 0 && event.clientY === 0);
-      if (
-        unreliablePointerUp &&
-        atPointerUp !== input.previewTaskId &&
-        currentGesture.announce &&
-        splitPrReleaseClientRef.current
-      ) {
-        const last = splitPrReleaseClientRef.current;
-        const atLast = hitTestClientBoardDot(
-          last.x,
-          last.y,
-          released.rect,
-          input.dots,
-          input.dragIds,
-        );
-        if (atLast === input.previewTaskId) {
-          clientX = last.x;
-          clientY = last.y;
-        }
+      // touchend が (0, 0) のときは、直前の pointer 位置で盤面の内外を判定する。
+      if (unreliablePointerUp && currentGesture.announce && splitPrReleaseClientRef.current) {
+        clientX = splitPrReleaseClientRef.current.x;
+        clientY = splitPrReleaseClientRef.current.y;
       }
       const releaseTarget =
         typeof document === 'undefined'
           ? event.target
           : document.elementFromPoint(clientX, clientY);
       const releasedAtPoint = readPointer(clientX, clientY, releaseTarget);
-      if (!releasedAtPoint || releasedAtPoint.blocked) return;
-      const taskId = hitTestClientBoardDot(
-        clientX,
-        clientY,
-        released.rect,
-        input.dots,
-        input.dragIds,
-      );
-      if (taskId !== null && taskId === input.previewTaskId) {
-        splitPrHandledRef.current = true;
-        const task = input.tasks.find((task) => task.id === taskId);
-        if (task) setConfirmedTarget(`対象を確定: ${describeTaskTarget(task)}（#${task.id}）`);
-        input.onDragComplete?.({ taskId });
-        activeGestureRef.current = null;
-        setGesture(null);
-        setPointer(null);
-        releaseBoardPointerCapture(currentGesture.pointerId);
-      }
+      if (
+        !releasedAtPoint ||
+        releasedAtPoint.blocked ||
+        !clientInsideBoard(clientX, clientY, released.rect)
+      )
+        return;
+      // 離した座標では選び直さない。置いた粒と別の粒が分割されない（#978）。
+      splitPrHandledRef.current = true;
+      const task = input.tasks.find((item) => item.id === currentGesture.taskId);
+      if (task) setConfirmedTarget(`対象を確定: ${describeTaskTarget(task)}（#${task.id}）`);
+      input.onDragComplete?.({ taskId: currentGesture.taskId });
+      activeGestureRef.current = null;
+      setGesture(null);
+      setPointer(null);
+      releaseBoardPointerCapture(currentGesture.pointerId);
     },
     [readPointer, releaseBoardPointerCapture],
   );

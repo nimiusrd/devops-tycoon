@@ -437,13 +437,14 @@ describe('Board の状態表示', () => {
 });
 
 describe('Board の座標ドラッグ', () => {
-  it('同じ工程・種類の別粒へtouchで選び直すと、補助番号も変わる（#933）', () => {
+  it('touch中は置いた粒の読み上げを維持し、別粒の上へ動かしても選び直さない（#978）', () => {
     const sprint = makeSprint(createOrgState('default', true), [makeTask(3), makeTask(5)]);
     const board = mountBoard({ armedAction: 'splitPr', sprint, tasks: sprint.tasks });
     board.downTask(3, { pointerType: 'touch' });
     expect(content(board.find('board-target-preview'))).toBe('対象: レビュー・通常（#3）');
     board.dispatch('pointermove', board.dot(5));
-    expect(content(board.find('board-target-preview'))).toBe('対象: レビュー・通常（#5）');
+    expect(content(board.find('board-target-preview'))).toBe('対象: レビュー・通常（#3）');
+    expect(board.layer().props.previewTaskId).toBe(3);
   });
 
   it('touchのスクロール抑止は対象粒から始まる1本指だけに限り、解除時は戻す（#935）', () => {
@@ -478,16 +479,13 @@ describe('Board の座標ドラッグ', () => {
     expect(board.layer().props.previewTaskId).toBeNull();
   });
 
-  it('splitPr は強調と一致しない離し座標では、開始粒が掴めていても確定しない', () => {
+  it('splitPr は指を置いた粒を固定し、離した位置が別粒でもその粒を分割する（#978）', () => {
     const board = mountBoard({ armedAction: 'splitPr' });
     board.downTask(3, { pointerType: 'touch' });
     board.dispatch('pointermove', board.dot(2));
-    expect(board.layer().props.previewTaskId).toBe(2);
-    board.dispatch('pointerup', board.dot(3));
-    expect(board.props.onDragComplete).not.toHaveBeenCalled();
-    board.downTask(2, { pointerType: 'touch' });
+    expect(board.layer().props.previewTaskId).toBe(3);
     board.dispatch('pointerup', board.dot(2));
-    expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 2 });
+    expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 3 });
   });
 
   it('splitPr は capture 中でも、離した座標下が装飾なら確定しない', () => {
@@ -500,21 +498,21 @@ describe('Board の座標ドラッグ', () => {
     expect(board.props.onDragComplete).not.toHaveBeenCalled();
   });
 
-  it('touchは離すまで実行せず、移動で選び直した強調対象だけを確定する（#917）', () => {
+  it('touchは離すまで実行せず、動かしても置いた粒だけを確定する（#978）', () => {
     const board = mountBoard({ armedAction: 'splitPr' });
     board.downTask(3, { pointerType: 'touch' });
     expect(board.layer().props.previewTaskId).toBe(3);
     expect(content(board.find('board-target-preview'))).toBe('対象: レビュー・通常（#3）');
     expect(board.props.onDragComplete).not.toHaveBeenCalled();
     board.dispatch('pointermove', board.dot(2));
-    expect(board.layer().props.previewTaskId).toBe(2);
-    expect(content(board.find('board-target-preview'))).toBe('対象: 実装・通常（#2）');
+    expect(board.layer().props.previewTaskId).toBe(3);
+    expect(content(board.find('board-target-preview'))).toBe('対象: レビュー・通常（#3）');
     expect(board.props.onDragComplete).not.toHaveBeenCalled();
     board.dispatch('pointerup', board.dot(2));
-    expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 2 });
+    expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 3 });
     board.dispatch('pointerup', board.dot(2));
     expect(board.props.onDragComplete).toHaveBeenCalledOnce();
-    expect(content(board.find('board-target-preview'))).toBe('対象を確定: 実装・通常（#2）');
+    expect(content(board.find('board-target-preview'))).toBe('対象を確定: レビュー・通常（#3）');
   });
 
   it.each(['outside', 'cancel', 'blur', 'disarm', 'unmount'] as const)(
@@ -524,9 +522,9 @@ describe('Board の座標ドラッグ', () => {
       const point = board.dot(3);
       board.downTask(3, { pointerType: 'touch' });
       if (reason === 'outside') {
-        board.dispatch('pointermove', { x: -20, y: -20 });
+        board.dispatch('pointermove', { x: -BOARD_VIEW.w, y: -BOARD_VIEW.h });
         expect(board.layer().props.previewTaskId).toBeNull();
-        board.dispatch('pointerup', { x: -20, y: -20 });
+        board.dispatch('pointerup', { x: -BOARD_VIEW.w, y: -BOARD_VIEW.h });
       } else if (reason === 'cancel') board.dispatch('pointercancel', point);
       else if (reason === 'blur') board.blur();
       else if (reason === 'disarm') {
@@ -602,15 +600,15 @@ describe('Board の座標ドラッグ', () => {
     });
   });
 
-  it('PR 分割は未分割の Coding/Review のみを選び、対象上で離したときだけ通知する', () => {
+  it('PR 分割は盤面の外では確定せず、盤面上なら置いた粒を分割する（#978）', () => {
     const board = mountBoard({ armedAction: 'splitPr' });
     expect(Array.from(board.layer().props.draggableTaskIds as Set<number>).sort()).toEqual([2, 3]);
     expect((board.layer().props.draggableTaskIds as Set<number>).has(4)).toBe(false);
     board.downTask(3);
-    board.dispatch('pointerup', { x: 0, y: 0 });
+    board.dispatch('pointerup', { x: -BOARD_VIEW.w, y: -BOARD_VIEW.h });
     expect(board.props.onDragComplete).not.toHaveBeenCalled();
     board.downTask(3);
-    board.dispatch('pointerup', board.dot(3));
+    board.dispatch('pointerup', { x: 0, y: 0 });
     expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 3 });
     expect(board.byClass('dragging')).toHaveLength(0);
   });

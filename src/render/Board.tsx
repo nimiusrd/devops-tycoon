@@ -112,6 +112,35 @@ function clientInsideBoard(
   );
 }
 
+function clientInsideActionTargetPicker(clientX: number, clientY: number): boolean {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return false;
+  const picker = document.querySelector('.action-target-picker');
+  if (!(picker instanceof Element) || typeof picker.getBoundingClientRect !== 'function') {
+    return false;
+  }
+  const box = picker.getBoundingClientRect();
+  if (!(box.width > 0) || !(box.height > 0)) return false;
+  return clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
+}
+
+/**
+ * 「分割するPRを選ぶ」は盤面の下端に重なる。
+ * 取消・候補・一覧と、広幅のピッカー本体はポインタを受けるので、その上で離したら分割しない。
+ * 狭幅の本体は盤面へ抜ける。下に粒がある位置は、置いた粒の分割を維持する。
+ */
+function releaseOverActionTargetPicker(
+  clientX: number,
+  clientY: number,
+  target: EventTarget | null,
+  boardRect: { left: number; top: number; width: number; height: number },
+  dots: readonly BoardDotPlan[],
+  dragIds: ReadonlySet<number>,
+): boolean {
+  if (target instanceof Element && target.closest('.action-target-picker') !== null) return true;
+  if (!clientInsideActionTargetPicker(clientX, clientY)) return false;
+  return hitTestClientBoardDot(clientX, clientY, boardRect, dots, dragIds) === null;
+}
+
 function Station({
   s,
   dropTarget,
@@ -645,9 +674,18 @@ export function Board({
           ? event.target
           : document.elementFromPoint(clientX, clientY);
       const releasedAtPoint = readPointer(clientX, clientY, releaseTarget);
+      // 盤面に重なる対象ピッカー（取消ボタンを含む）の上で離したら分割しない。
       if (
         !releasedAtPoint ||
         releasedAtPoint.blocked ||
+        releaseOverActionTargetPicker(
+          clientX,
+          clientY,
+          releaseTarget,
+          released.rect,
+          input.dots,
+          input.dragIds,
+        ) ||
         !clientInsideBoard(clientX, clientY, released.rect)
       )
         return;

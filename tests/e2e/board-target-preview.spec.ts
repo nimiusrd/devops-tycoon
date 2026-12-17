@@ -164,7 +164,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       );
     });
 
-    test(`${viewport.width}px・${reducedMotion}: touch の取消と選び直しは離すまで発動しない（#917） @pixi`, async ({
+    test(`${viewport.width}px・${reducedMotion}: touch は盤面外で取り消し、ずらしても置いた粒を分割する（#978） @pixi`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize(viewport);
@@ -204,14 +204,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await touch('touchStart', overlap);
       await expectPreview(page, overlap.id);
       await touch('touchMove', alternative);
-      await expectPreview(page, alternative.id);
+      await expectPreview(page, overlap.id);
       await expect(page.getByTestId('board-target-preview')).toHaveText(
         /^対象: (レビュー|実装)・(定型|通常|複雑)/,
       );
       expect(await readSplitCount(page)).toBe(before);
-      await page.screenshot({ path: testInfo.outputPath('指をずらして選び直した対象.png') });
+      await page.screenshot({ path: testInfo.outputPath('指をずらしても置いた粒のまま.png') });
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await expectSplitResult(page, before, alternative.id);
+      await expectSplitResult(page, before, overlap.id);
       await expect(page.getByTestId('board-target-preview')).toHaveText(
         /^対象を確定: (レビュー|実装)・(定型|通常|複雑)/,
       );

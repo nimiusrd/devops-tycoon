@@ -162,9 +162,17 @@ function clientPoint(point: { x: number; y: number }) {
 }
 
 class OverlayElement {
-  constructor(readonly selector: string) {}
-  closest(selectors: string) {
-    return selectors.split(', ').includes(this.selector) ? this : null;
+  constructor(
+    readonly selector: string,
+    readonly parent: OverlayElement | null = null,
+  ) {}
+  closest(selectors: string): OverlayElement | null {
+    const names = selectors.split(',').map((part) => part.trim());
+    if (names.includes(this.selector)) return this;
+    return this.parent?.closest(selectors) ?? null;
+  }
+  getBoundingClientRect() {
+    return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
   }
 }
 
@@ -289,9 +297,10 @@ function mountBoard(overrides: Partial<BoardProps> = {}) {
       type: 'pointermove' | 'pointerup' | 'pointercancel',
       point: { x: number; y: number },
       pointerId = 1,
+      client?: { clientX: number; clientY: number },
     ) {
       pointerWindow.dispatchEvent(
-        Object.assign(new Event(type), clientPoint(point), { pointerId }),
+        Object.assign(new Event(type), client ?? clientPoint(point), { pointerId }),
       );
       flush();
     },
@@ -496,6 +505,88 @@ describe('Board の座標ドラッグ', () => {
     board.downTask(3, { pointerType: 'touch' });
     board.dispatch('pointerup', board.dot(3));
     expect(board.props.onDragComplete).not.toHaveBeenCalled();
+  });
+
+  it('splitPr は対象ピッカーと取消ボタンの上で離すと確定せず、盤面上なら置いた粒を分割する', () => {
+    const picker = new OverlayElement('.action-target-picker');
+    const cancel = new OverlayElement('.action-target-cancel', picker);
+    let releaseTarget: OverlayElement = picker;
+    vi.stubGlobal('document', {
+      elementFromPoint: () => releaseTarget,
+      querySelector: () => null,
+    });
+    const board = mountBoard({ armedAction: 'splitPr' });
+    board.downTask(3);
+    board.dispatch('pointerup', board.dot(3));
+    expect(board.props.onDragComplete).not.toHaveBeenCalled();
+    expect(board.find('board').props['data-armed']).toBe('splitPr');
+
+    releaseTarget = cancel;
+    board.downTask(3, { pointerType: 'touch' });
+    board.dispatch('pointerup', board.dot(2));
+    expect(board.props.onDragComplete).not.toHaveBeenCalled();
+
+    releaseTarget = new OverlayElement('.board-modifier-aura');
+    board.downTask(3);
+    board.dispatch('pointerup', { x: 0, y: 0 });
+    expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 3 });
+  });
+
+  it('splitPr はポインタイベントを通すピッカー領域と、touchend の直前位置でも確定しない', () => {
+    const picker = new OverlayElement('.action-target-picker');
+    const covered = { x: 0, y: 0 };
+    picker.getBoundingClientRect = () => {
+      const client = clientPoint(covered);
+      return {
+        left: client.clientX - 6,
+        top: client.clientY - 6,
+        right: client.clientX + 6,
+        bottom: client.clientY + 6,
+        width: 12,
+        height: 12,
+      };
+    };
+    vi.stubGlobal('document', {
+      elementFromPoint: () => new OverlayElement('.board-modifier-aura'),
+      querySelector: (selector: string) => (selector === '.action-target-picker' ? picker : null),
+    });
+    const board = mountBoard({ armedAction: 'splitPr' });
+    board.downTask(3);
+    board.dispatch('pointerup', covered);
+    expect(board.props.onDragComplete).not.toHaveBeenCalled();
+
+    board.downTask(3, { pointerType: 'touch' });
+    board.dispatch('pointermove', covered);
+    board.dispatch('pointerup', covered, 1, { clientX: 0, clientY: 0 });
+    expect(board.props.onDragComplete).not.toHaveBeenCalled();
+
+    board.downTask(3, { pointerType: 'touch' });
+    board.dispatch('pointerup', board.dot(2));
+    expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 3 });
+  });
+
+  it('splitPr はポインタイベントを通すピッカーの下の粒で離すと、置いた粒を分割する', () => {
+    const picker = new OverlayElement('.action-target-picker');
+    const board = mountBoard({ armedAction: 'splitPr' });
+    const dot = board.dot(2);
+    picker.getBoundingClientRect = () => {
+      const client = clientPoint(dot);
+      return {
+        left: client.clientX - 8,
+        top: client.clientY - 8,
+        right: client.clientX + 8,
+        bottom: client.clientY + 8,
+        width: 16,
+        height: 16,
+      };
+    };
+    vi.stubGlobal('document', {
+      elementFromPoint: () => new OverlayElement('.board-modifier-aura'),
+      querySelector: (selector: string) => (selector === '.action-target-picker' ? picker : null),
+    });
+    board.downTask(3, { pointerType: 'touch' });
+    board.dispatch('pointerup', dot);
+    expect(board.props.onDragComplete).toHaveBeenCalledExactlyOnceWith({ taskId: 3 });
   });
 
   it('touchは離すまで実行せず、動かしても置いた粒だけを確定する（#978）', () => {

@@ -148,7 +148,9 @@ npx playwright install chromium
 
 Chromiumの実行ファイルを明示する環境では、`PLAYWRIGHT_CHROMIUM`または`GALLERY_CHROMIUM`を指定できます。
 
-CIとCodexの標準E2Eは2ワーカーで実行します。ローカルでも `npm run test:e2e -- --workers=2` で並列数を指定できます。WebGLの並列負荷で不安定になる環境では `--workers=1` に下げてください。
+E2E は `main` の日次です。毎日 06:00 JST に実行し、前回成功した SHA から `main` が変わっていなければスキップします。Actions から `Daily E2E` を手動実行することもできます。Pull Request では動きません。PR で確認したいときはローカルで実行するか、`run-e2e` ラベルを付けてください。
+
+日次の E2E と Codex の標準 E2E は 2 ワーカーで実行します。ローカルでも `npm run test:e2e -- --workers=2` で並列数を指定できます。WebGLの並列負荷で不安定になる環境では `--workers=1` に下げてください。
 
 E2Eのポートが使用中の場合は、ホストとポートを上書きできます。
 

@@ -1,0 +1,68 @@
+name: Daily E2E
+
+on:
+  schedule:
+    # 毎日 06:00 JST（21:00 UTC）。GitHub のスケジュールは遅れることがある。
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve Daily E2E target
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run_e2e: ${{ steps.plan.outputs.run_e2e }}
+      target_sha: ${{ steps.plan.outputs.target_sha }}
+      last_success_sha: ${{ steps.plan.outputs.last_success_sha }}
+      last_success_url: ${{ steps.plan.outputs.last_success_url }}
+      lookup_failed: ${{ steps.plan.outputs.lookup_failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # schedule は、Daily E2E (Playwright) が成功した最新の SHA と main が同じなら実行しない。
+      # workflow_dispatch は同じ SHA でも実行する。取得失敗時は実行する。
+      - name: Compare with last successful Daily E2E
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          WORKFLOW_FILE: e2e-daily.yml
+          BRANCH: ${{ github.ref_name }}
+        run: node scripts/plan-daily-e2e.mjs plan
+
+  e2e:
+    name: Daily E2E (Playwright)
+    needs: resolve
+    if: ${{ needs.resolve.outputs.run_e2e == 'true' }}
+    concurrency:
+      group: daily-e2e
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    # ブラウザ準備・2並列の全E2E・本番チャンク復旧検証まで含めた実行枠。
+    timeout-minutes: 45
+    container:
+      # 視覚回帰のフォントとOSをDev Containerのベースライン撮影環境に揃える。
+      image: mcr.microsoft.com/devcontainers/typescript-node:24-bookworm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.target_sha }}
+      - uses: ./.github/actions/run-playwright-e2e
+        with:
+          workflow_name: Daily E2E
+          check_name: Daily E2E (Playwright)
+          event_name: ${{ github.event_name }}
+          target_sha: ${{ needs.resolve.outputs.target_sha }}
+          baseline_sha: ${{ needs.resolve.outputs.last_success_sha }}
+          baseline_label: '前回成功 SHA'
+          baseline_url: ${{ needs.resolve.outputs.last_success_url }}
+          lookup_failed: ${{ needs.resolve.outputs.lookup_failed }}

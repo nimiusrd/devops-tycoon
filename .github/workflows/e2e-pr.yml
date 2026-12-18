@@ -1,0 +1,63 @@
+name: PR E2E
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Determine whether PR E2E is needed
+    if: ${{ contains(github.event.pull_request.labels.*.name, 'run-e2e') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    outputs:
+      superseded: ${{ steps.supersede.outputs.superseded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # より小さい run ID だけを止める。より大きい実行中の run がある再実行は自分を止める。
+      - name: Cancel superseded pull request runs
+        id: supersede
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          RUN_ID: ${{ github.run_id }}
+          WORKFLOW_FILE: e2e-pr.yml
+        run: node scripts/cancel-superseded-pr-runs.mjs
+
+  e2e:
+    name: PR E2E (Playwright)
+    needs: gate
+    if: ${{ needs.gate.result == 'success' && needs.gate.outputs.superseded == 'false' }}
+    # フォークの GITHUB_TOKEN は run を取り消せない。待ち行列で同時実行だけを防ぎ、
+    # 古い run が後から入っても実行中の E2E は取り消さない。
+    concurrency:
+      group: pr-e2e-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: false
+      # pending を最新1件に潰さない。GitHub は受け付けるが actionlint 1.7 は queue 未対応。
+      # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/devcontainers/typescript-node:24-bookworm
+    steps:
+      # 従来の CI と同じく、pull_request のマージコミットをテストする。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/run-playwright-e2e
+        with:
+          workflow_name: PR E2E
+          check_name: PR E2E (Playwright)
+          event_name: pull_request
+          target_sha: ${{ github.sha }}
+          baseline_sha: ${{ github.event.pull_request.base.sha }}
+          baseline_label: 'base SHA'
+          head_sha: ${{ github.event.pull_request.head.sha }}

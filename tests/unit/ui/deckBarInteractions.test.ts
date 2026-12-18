@@ -207,13 +207,28 @@ describe('DeckBar の閲覧と手札発動', () => {
       onExchangeModeChange,
     });
 
-    expect(content(screen.find('hand-exchange-status'))).toBe(
-      '交換不可: 山札に交換できるカードがありません',
-    );
+    expect(content(screen.find('hand-exchange-status'))).toBe('交換不可: 山札がありません');
+    expect(screen.find('hand-exchange-toggle').props.title).toBe('山札がありません');
     expect(screen.find('hand-exchange-status').props['aria-hidden']).toBe('true');
     expect(screen.find('hand-exchange-toggle').props.disabled).toBe(true);
     screen.click('hand-exchange-toggle');
     expect(onExchangeModeChange).not.toHaveBeenCalled();
+  });
+
+  it('山札も手札も空のときは交換不可の理由を山札にし、手札欄の空表示は残す', () => {
+    const screen = mountDeck({
+      deck: [],
+      hand: [],
+      drawCount: 0,
+      focus: 13,
+      playable: true,
+      onPlay: vi.fn(() => ({ ok: true })),
+      onExchange: vi.fn(() => ({ ok: true })),
+    });
+    expect(content(screen.find('hand-exchange-status'))).toBe('交換不可: 山札がありません');
+    expect(screen.find('hand-exchange-toggle').props.title).toBe('山札がありません');
+    expect(screen.find('hand-exchange-toggle').props.disabled).toBe(true);
+    expect(screen.text()).toContain('手札がありません');
   });
 
   it('一時停止中は手札0より交換不可理由を優先して見せる', () => {

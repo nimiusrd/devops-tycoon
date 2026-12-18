@@ -15,7 +15,13 @@ export interface HandExchangeStatusInput {
   exchangeCost: number;
 }
 
-/** 交換を始められない理由。優先度は上から順。 */
+/**
+ * 交換を始められない理由。同時に複数あっても優先度で1つにまとめる。
+ *
+ * 山札が空なら、手札の有無より先に山札を示す。初期デッキは手札枚数まで配るため山札が0枚になり、
+ * 手札を使い切ったあと手札0を先に出すと、引き直せない理由が「手札がありません」に隠れる。
+ * 交換上限は山札より先。上限まで交換して山札も尽きたときは、回数の方が次の操作を説明する。
+ */
 export function resolveHandExchangeDisabledReason(
   input: HandExchangeStatusInput,
 ): string | undefined {
@@ -23,9 +29,9 @@ export function resolveHandExchangeDisabledReason(
     return input.exchangeUnavailableReason;
   }
   if (input.paused) return '一時停止中';
-  if (input.handLength === 0) return '手札がありません';
   if (input.exchangesUsed >= input.maxExchanges) return 'このスプリントの交換上限です';
-  if (input.drawCount <= 0) return '山札に交換できるカードがありません';
+  if (input.drawCount <= 0) return '山札がありません';
+  if (input.handLength === 0) return '手札がありません';
   if (input.focus < input.exchangeCost) {
     return `集中力不足（${input.exchangeCost}必要）`;
   }

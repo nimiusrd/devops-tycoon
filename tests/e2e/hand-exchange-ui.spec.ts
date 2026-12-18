@@ -108,7 +108,11 @@ for (const viewport of [
     const status = page.getByTestId('hand-exchange-status');
     await expect(status).toHaveAttribute('aria-hidden', 'true');
     await expect(page.getByTestId('hand-exchange-status-live').getByRole('status')).toBeAttached();
-    await expect(status).toHaveText('交換不可: 山札に交換できるカードがありません');
+    await expect(status).toHaveText('交換不可: 山札がありません');
+    await expect(page.getByTestId('hand-exchange-toggle')).toHaveAttribute(
+      'title',
+      '山札がありません',
+    );
     await expect(status).toBeVisible();
     const statusLayout = await status.evaluate((element) => ({
       clientWidth: element.clientWidth,

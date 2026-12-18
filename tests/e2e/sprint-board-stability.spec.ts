@@ -574,3 +574,129 @@ test.describe('KPI チップの段数が変わっても盤面が動かない（#
     expect(Math.abs((await compactHudHeight(page)) - initialHudH), 'HUD 高さ').toBeLessThan(0.5);
   });
 });
+
+test.describe('レビュー凍結注意と炎上リスク HIGH でも盤面が動かない（#975）', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  async function hudBox(page: Page): Promise<{ height: number; minHeight: string }> {
+    return page.evaluate(() => {
+      const hud = document.querySelector('.hud.hud-compact');
+      if (!(hud instanceof HTMLElement)) throw new Error('コンパクト HUD が無い');
+      return {
+        height: hud.getBoundingClientRect().height,
+        minHeight: getComputedStyle(hud).minHeight,
+      };
+    });
+  }
+
+  async function chipLayout(page: Page): Promise<{
+    rows: number;
+    pageOverflow: number;
+    chips: Array<{ id: string | null; overflow: number; text: string }>;
+  }> {
+    return page.evaluate(() => {
+      const row = document.querySelector('[data-testid="hud-compact"]');
+      if (!(row instanceof HTMLElement)) throw new Error('KPI 行が無い');
+      const chips = [...row.querySelectorAll('.hud-compact-chip')].map((chip) => {
+        if (!(chip instanceof HTMLElement)) throw new Error('KPI チップが無い');
+        const warn = chip.querySelector('.hud-compact-chip-warn');
+        const warnOverflow = warn instanceof HTMLElement ? warn.scrollWidth - warn.clientWidth : 0;
+        return {
+          id: chip.getAttribute('data-testid'),
+          overflow: Math.max(chip.scrollWidth - chip.clientWidth, warnOverflow),
+          text: (chip.textContent ?? '').replace(/\s+/g, ''),
+        };
+      });
+      const tops = new Set(
+        [...row.querySelectorAll('.hud-compact-chip')].map((chip) =>
+          Math.round(chip.getBoundingClientRect().top),
+        ),
+      );
+      return {
+        rows: tops.size,
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        chips,
+      };
+    });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    test(`${viewport.name}: 凍結注意と HIGH の出入りで盤面が 0px`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await beginPublicSprint(page, {
+        seed: 'qa-seed-1031',
+        difficulty: 'easy',
+        renderer: 'pixi',
+      });
+      await page.evaluate(() => document.fonts.ready);
+
+      const initialY = await boardY(page);
+      const initialHud = await hudBox(page);
+      if (viewport.width === 320) expect(initialHud.minHeight).toBe('124px');
+      if (viewport.width === 390) {
+        expect(initialHud.minHeight).toBe('122.8px');
+        expect(initialHud.height).toBeGreaterThanOrEqual(122);
+      }
+      if (viewport.width === 430) expect(initialHud.minHeight).toBe('90.8px');
+
+      await page.evaluate(() => {
+        const game = (window as PublicGameWindow).game as unknown as {
+          engine: {
+            org: { seniorHp: number };
+            sprint: {
+              tasks: Array<{ id: number; lane: string; incident?: boolean }>;
+            } | null;
+          };
+        };
+        const sprint = game.engine.sprint;
+        if (!sprint) throw new Error('sprint が無い');
+        game.engine.org.seniorHp = 99;
+        let nextId = Math.max(...sprint.tasks.map((task) => task.id)) + 1;
+        const sample = sprint.tasks[0];
+        if (!sample) throw new Error('task が無い');
+        while (sprint.tasks.filter((task) => task.lane === 'review').length < 40) {
+          sprint.tasks.push({ ...sample, id: nextId, lane: 'review', incident: false });
+          nextId += 1;
+        }
+      });
+      await publish(page);
+      await expect(page.getByTestId('jam-alert')).toBeVisible();
+      await expect(page.getByTestId('review-freeze-warning')).toHaveText('レビュー凍結注意');
+      await expect(page.getByTestId('hud-compact-fireRisk')).toContainText('HIGH');
+
+      const duringY = await boardY(page);
+      const duringHud = await hudBox(page);
+      const duringChips = await chipLayout(page);
+      expect(Math.abs(duringY - initialY), 'Review Hell に入った').toBeLessThan(0.5);
+      expect(Math.abs(duringHud.height - initialHud.height), 'HUD 高さ').toBeLessThan(0.5);
+      expect(duringChips.pageOverflow, 'ページの横スクロール').toBeLessThanOrEqual(1);
+      for (const chip of duringChips.chips) {
+        expect(chip.overflow, `${chip.id ?? chip.text} の文字が切れている`).toBeLessThanOrEqual(1);
+      }
+      expect(duringChips.chips.some((chip) => chip.text.includes('レビュー凍結注意'))).toBe(true);
+      expect(duringChips.chips.some((chip) => chip.text.includes('HIGH'))).toBe(true);
+      if (viewport.width === 390) {
+        expect(duringChips.rows, '390 の KPI 段数').toBe(4);
+      }
+
+      await page.evaluate(() => {
+        const game = (window as PublicGameWindow).game as unknown as {
+          engine: { sprint: { tasks: Array<{ lane: string }> } | null };
+        };
+        const tasks = game.engine.sprint?.tasks;
+        if (!tasks) throw new Error('sprint が無い');
+        for (const task of tasks) {
+          if (task.lane === 'review') task.lane = 'coding';
+        }
+      });
+      await publish(page);
+      await expect(page.getByTestId('jam-alert')).toHaveCount(0);
+      await expect(page.getByTestId('review-freeze-warning')).toHaveCount(0);
+      expect(Math.abs((await boardY(page)) - initialY), 'Review Hell を出た').toBeLessThan(0.5);
+      expect(
+        Math.abs((await hudBox(page)).height - initialHud.height),
+        '退出後の HUD',
+      ).toBeLessThan(0.5);
+    });
+  }
+});

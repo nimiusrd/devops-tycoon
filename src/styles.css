@@ -168,6 +168,17 @@ body {
 .hud.hud-compact {
   position: relative;
   gap: 4px;
+  /*
+   * チップの実高。アイコン（--visual-icon-size-hud）が文字の line-height より高く、
+   * 上下 padding と border がそれに足される。文字行だけで予約すると 4 段目で盤面が動く（#975）。
+   */
+  --hud-compact-chip-padding-block: 4px;
+  --hud-compact-chip-border: 1px;
+  --hud-compact-chip-gap: 6px;
+  --hud-compact-chip-block: calc(
+    var(--visual-icon-size-hud) +
+      (var(--hud-compact-chip-padding-block) + var(--hud-compact-chip-border)) * 2
+  );
 }
 .hud.hud-compact .hud-toggle {
   position: absolute;
@@ -178,27 +189,42 @@ body {
 .hud-compact-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--hud-compact-chip-gap);
   align-items: center;
   min-width: 0;
   padding-right: 78px;
 }
 /*
  * 狭幅で KPI の段数が変わっても HUD 高さが変わらず盤面を押さない（#975 / #986）。
- * チップ 1 段の高さは font-size 11px・line-height 1.2・padding 8px、段間は gap 6px。
+ * 広い狭幅は 2 段分の文字行を先に確保する。実チップ高への置き換えは、
+ * 1 段しか出ない 768 付近の盤面を縮めるため、ここではしない。
  */
 :root[data-responsive-width='narrow'] .hud.hud-compact {
   min-height: calc(2 * (11px * 1.2 + 8px) + 6px);
 }
-/* 430 以下: 体力注意などで 3 段まで行き来する。 */
+/* 430 以下: 体力注意などで 3 段まで行き来する。実チップ 3 段（90px）より 0.8px 高い。 */
 @media (max-width: 430px) {
   :root[data-responsive-width='narrow'] .hud.hud-compact {
     min-height: calc(4 * (11px * 1.2 + 8px) + 2 * 6px - 6px);
   }
 }
-/* 360 以下: 4 枚が折り返して最大 4 段（Chromium 320 の fireRisk 入れ替え）。 */
+/*
+ * 429 以下のスプリント盤面: レビュー凍結注意と炎上リスク HIGH が 4 段になる
+ * （390×844 で HUD 90.8→122.8、盤面 +32px）。430 では同じチップが 2 段に収まる。
+ * 4 段の実高はアイコン + padding + border（26px）と段間 6px。
+ * セットアップと結果オーバーレイには掛けない。編成の案内や保存中チップが
+ * 画面外・結果本文へ押し出される（#1017 / #998）。
+ */
+@media (max-width: 429px) {
+  :root[data-responsive-width='narrow']:not(:has(.result-overlay)) .sprint-layout .hud.hud-compact {
+    /* 3 段予約の 90.8px と同じ 0.8px の余りを残し、下の要素の端数位置を変えない。 */
+    min-height: calc(4 * var(--hud-compact-chip-block) + 3 * var(--hud-compact-chip-gap) + 0.8px);
+  }
+}
+/* 360 以下: 4 枚が折り返して最大 4 段。上の予約より詳細度を上げ、320 の 124px を保つ。 */
 @media (max-width: 360px) {
-  :root[data-responsive-width='narrow'] .hud.hud-compact {
+  :root[data-responsive-width='narrow'] .hud.hud-compact,
+  :root[data-responsive-width='narrow']:not(:has(.result-overlay)) .sprint-layout .hud.hud-compact {
     min-height: calc(5 * (11px * 1.2 + 8px) + 3 * 6px);
   }
 }
@@ -209,9 +235,9 @@ body {
   align-items: center;
   gap: 3px;
   max-width: 100%;
-  padding: 4px 8px;
+  padding: var(--hud-compact-chip-padding-block) 8px;
   border-radius: 999px;
-  border: 1px solid var(--line);
+  border: var(--hud-compact-chip-border) solid var(--line);
   background: var(--panel);
   font-size: 11px;
   font-weight: 700;

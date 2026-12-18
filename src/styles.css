@@ -209,18 +209,22 @@ body {
   }
 }
 /*
- * 429 以下: レビュー凍結注意と炎上リスク HIGH が 4 段になる（390×844 で HUD 90.8→122、盤面 +31.2px）。
- * 430 では同じチップが 2 段に収まり、予約を上げると平常時の盤面が縮む。
+ * 429 以下のスプリント盤面: レビュー凍結注意と炎上リスク HIGH が 4 段になる
+ * （390×844 で HUD 90.8→122.8、盤面 +32px）。430 では同じチップが 2 段に収まる。
  * 4 段の実高はアイコン + padding + border（26px）と段間 6px。
+ * セットアップと結果オーバーレイには掛けない。編成の案内や保存中チップが
+ * 画面外・結果本文へ押し出される（#1017 / #998）。
  */
 @media (max-width: 429px) {
-  :root[data-responsive-width='narrow'] .hud.hud-compact {
-    min-height: calc(4 * var(--hud-compact-chip-block) + 3 * var(--hud-compact-chip-gap));
+  :root[data-responsive-width='narrow']:not(:has(.result-overlay)) .sprint-layout .hud.hud-compact {
+    /* 3 段予約の 90.8px と同じ 0.8px の余りを残し、下の要素の端数位置を変えない。 */
+    min-height: calc(4 * var(--hud-compact-chip-block) + 3 * var(--hud-compact-chip-gap) + 0.8px);
   }
 }
-/* 360 以下: 4 枚が折り返して最大 4 段。122px より 2px 高く、320 の既存位置を保つ。 */
+/* 360 以下: 4 枚が折り返して最大 4 段。上の予約より詳細度を上げ、320 の 124px を保つ。 */
 @media (max-width: 360px) {
-  :root[data-responsive-width='narrow'] .hud.hud-compact {
+  :root[data-responsive-width='narrow'] .hud.hud-compact,
+  :root[data-responsive-width='narrow']:not(:has(.result-overlay)) .sprint-layout .hud.hud-compact {
     min-height: calc(5 * (11px * 1.2 + 8px) + 3 * 6px);
   }
 }

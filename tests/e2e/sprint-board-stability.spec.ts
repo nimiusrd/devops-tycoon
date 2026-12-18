@@ -634,7 +634,7 @@ test.describe('レビュー凍結注意と炎上リスク HIGH でも盤面が�
       const initialHud = await hudBox(page);
       if (viewport.width === 320) expect(initialHud.minHeight).toBe('124px');
       if (viewport.width === 390) {
-        expect(initialHud.minHeight).toBe('122px');
+        expect(initialHud.minHeight).toBe('122.8px');
         expect(initialHud.height).toBeGreaterThanOrEqual(122);
       }
       if (viewport.width === 430) expect(initialHud.minHeight).toBe('90.8px');

@@ -636,10 +636,6 @@ test.describe('レビュー凍結注意と炎上リスク HIGH でも盤面が�
       if (viewport.width === 390) {
         expect(initialHud.minHeight).toBe('122px');
         expect(initialHud.height).toBeGreaterThanOrEqual(122);
-        await page.screenshot({
-          path: '/opt/cursor/artifacts/review-hell-390-before.png',
-          fullPage: true,
-        });
       }
       if (viewport.width === 430) expect(initialHud.minHeight).toBe('90.8px');
 
@@ -681,10 +677,6 @@ test.describe('レビュー凍結注意と炎上リスク HIGH でも盤面が�
       expect(duringChips.chips.some((chip) => chip.text.includes('HIGH'))).toBe(true);
       if (viewport.width === 390) {
         expect(duringChips.rows, '390 の KPI 段数').toBe(4);
-        await page.screenshot({
-          path: '/opt/cursor/artifacts/review-hell-390-during.png',
-          fullPage: true,
-        });
       }
 
       await page.evaluate(() => {
@@ -705,13 +697,6 @@ test.describe('レビュー凍結注意と炎上リスク HIGH でも盤面が�
         Math.abs((await hudBox(page)).height - initialHud.height),
         '退出後の HUD',
       ).toBeLessThan(0.5);
-
-      if (viewport.width === 390) {
-        await page.screenshot({
-          path: '/opt/cursor/artifacts/review-hell-390-after.png',
-          fullPage: true,
-        });
-      }
     });
   }
 });

@@ -2505,6 +2505,7 @@ body:has(.overlay-contained) {
   margin: 0;
 }
 .result-actions .btn {
+  min-height: var(--visual-interaction-min-touch-target);
   margin-left: 0;
   flex: 1;
   padding: 0.7rem 1rem;
@@ -5744,6 +5745,7 @@ html:has(.title-screen.title-command) .title-screen.title-command {
 }
 /* 編成（Setup）画面のスプリント開始ボタン。 */
 .primary-button {
+  min-height: var(--visual-interaction-min-touch-target);
   padding: 10px 18px;
   border-radius: 12px;
   border: 2px solid var(--sun);
@@ -8721,7 +8723,8 @@ body[data-tutorial-step='combo-gauge'] [data-testid='combo-gauge'] {
 .zoom-overlay {
   position: fixed;
   inset: 0;
-  top: var(--persistence-banner-height, 0px);
+  /* リプレイ帯は z-index 40 でこの面より上に残る。結果オーバーレイと同じ下端に揃えないと、パンくずや部門操作が帯の下に隠れる。 */
+  top: max(var(--replay-banner-height, 0px), var(--persistence-banner-height, 0px));
   z-index: 30;
   display: flex;
   flex-direction: column;

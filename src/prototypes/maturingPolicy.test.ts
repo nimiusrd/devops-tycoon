@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   MATURE_BASELINE,
+  MATURE_JOINT,
   applyMatureInput as apply,
+  compareMatureJointFactors,
   compareMatureSensitivity,
   compareMatureStrategies,
   createMaturePrototype as create,
@@ -9,9 +11,11 @@ import {
   viewMature,
   type MatureFactorName,
   type MatureHorizon,
+  type MatureJointRole,
 } from './maturingPolicy';
 import comparison from '../../docs/prototypes/maturing-policy-comparison.json';
 import sensitivity from '../../docs/prototypes/maturing-policy-factor-comparison.json';
+import jointComparison from '../../docs/prototypes/maturing-policy-joint-comparison.json';
 
 describe('RI-185 使って育つ施策', () => {
   it('成熟前は速度1で、3件の新しい完了の次tickから速度3になる', () => {
@@ -331,6 +335,147 @@ describe('RI-185 要因の反転', () => {
             expect(live.cardLevel).toBe(0);
           }
         }
+      }
+    }
+  });
+});
+
+const JOINT_ROLES = ['baseline', 'matureAtOnly', 'stage1Only', 'joint'] as const;
+
+describe('RI-185 同時要因', () => {
+  it('期末10で必要件数6と段階1の速度3を同時に置くと、必要件数側の即効が残る', () => {
+    const data = compareMatureJointFactors();
+    expect(data).toEqual(jointComparison);
+    expect(data.conditions).toMatchObject({
+      seed: 1,
+      horizon: 10,
+      focus: 1,
+      adoptCost: 1,
+      adoptAdvancesTime: false,
+      valuePerCompletion: 1,
+      stage0Throughput: 1,
+      noneThroughput: 1,
+      plan: 'adopt-then-tick',
+      score: 'netValue',
+      baseline: { matureAt: 3, stage1Throughput: 3, steadyThroughput: 2 },
+      joint: { matureAt: 6, stage1Throughput: 3, steadyThroughput: 2 },
+      changedTogether: ['matureAt', 'stage1Throughput'],
+      stage1RemainsBaseline: true,
+      fixedStrategies: true,
+      humanPlaytest: false,
+      normalRun: false,
+      repeatedFirstComparison: false,
+      repeatedFactorSweep: false,
+    });
+    expect(data.separate).toEqual({ matureAtOnly: 'steady', stage1Only: 'growing' });
+    expect(data.remainingReversal).toBe('matureAt');
+    expect(data.rows.baseline.runs.steady.result.netValue).toBe(19);
+    expect(data.rows.baseline.runs.growing.result.netValue).toBe(23);
+    expect(data.rows.baseline.preference).toBe('growing');
+    expect(data.rows.matureAtOnly.runs.steady.result.netValue).toBe(19);
+    expect(data.rows.matureAtOnly.runs.growing.result.netValue).toBe(17);
+    expect(data.rows.matureAtOnly.preference).toBe('steady');
+    expect(data.rows.stage1Only.runs.growing.result.netValue).toBe(23);
+    expect(data.rows.stage1Only.preference).toBe('growing');
+    expect(data.rows.joint.factors).toEqual({
+      matureAt: 6,
+      stage1Throughput: 3,
+      steadyThroughput: 2,
+    });
+    expect(data.rows.joint.runs.steady.result.netValue).toBe(19);
+    expect(data.rows.joint.runs.growing.result.netValue).toBe(17);
+    expect(data.rows.joint.preference).toBe('steady');
+    expect(data.rows.joint.margin).toBe(-2);
+    expect(data.rows.joint.preference).toBe(data.rows.matureAtOnly.preference);
+    expect(data.rows.joint.preference).not.toBe(data.rows.stage1Only.preference);
+  });
+
+  it('同時行は必要件数だけの行と一致し、基準行と段階1だけの行は初回と要因JSONに一致する', () => {
+    const data = compareMatureJointFactors();
+    const original = (strategy: string) =>
+      comparison.results.find((row) => row.horizon === 10 && row.strategy === strategy);
+    const factorMatureAt = sensitivity.sweeps.matureAt['10'].find((row) => row.parameter === 6);
+    const factorStage1 = sensitivity.sweeps.stage1Throughput['10'].find(
+      (row) => row.parameter === 3,
+    );
+    const steady = original('steady');
+    const growing = original('growing');
+    if (!factorMatureAt || !factorStage1 || !steady || !growing) {
+      throw new Error('joint-controls');
+    }
+    expect(data.rows.baseline.runs.steady.result).toEqual(steady.result);
+    expect(data.rows.baseline.runs.growing.result).toEqual(growing.result);
+    expect(data.rows.stage1Only.factors).toEqual(MATURE_BASELINE);
+    expect(data.rows.stage1Only.runs.steady.result).toEqual(factorStage1.runs.steady.result);
+    expect(data.rows.stage1Only.runs.growing.result).toEqual(factorStage1.runs.growing.result);
+    expect(data.rows.matureAtOnly.runs.steady.result).toEqual(factorMatureAt.runs.steady.result);
+    expect(data.rows.matureAtOnly.runs.growing.result).toEqual(factorMatureAt.runs.growing.result);
+    expect(data.rows.joint.factors).toEqual(data.rows.matureAtOnly.factors);
+    expect(data.rows.joint.runs.steady.inputs).toEqual(data.rows.matureAtOnly.runs.steady.inputs);
+    expect(data.rows.joint.runs.growing.inputs).toEqual(data.rows.matureAtOnly.runs.growing.inputs);
+    expect(data.rows.joint.runs.steady.result).toEqual(data.rows.matureAtOnly.runs.steady.result);
+    expect(data.rows.joint.runs.growing.result).toEqual(data.rows.matureAtOnly.runs.growing.result);
+    expect(MATURE_JOINT).toEqual({ horizon: 10, matureAt: 6, stage1Throughput: 3 });
+    for (const role of JOINT_ROLES) {
+      const row = data.rows[role];
+      const changed = (['matureAt', 'stage1Throughput', 'steadyThroughput'] as const).filter(
+        (name) => row.factors[name] !== MATURE_BASELINE[name],
+      );
+      if (role === 'baseline' || role === 'stage1Only') expect(changed).toEqual([]);
+      else expect(changed).toEqual(['matureAt']);
+      expect(row.runs.steady.inputs).toEqual(ticks(10, 'steady'));
+      expect(row.runs.growing.inputs).toEqual(ticks(10, 'growing'));
+      const steadyEarned = row.factors.steadyThroughput * 10;
+      const growingEarned = growingCompleted(
+        10,
+        row.factors.matureAt,
+        row.factors.stage1Throughput,
+      );
+      expect(row.runs.steady.result).toMatchObject({
+        card: 'steady',
+        cardLevel: 0,
+        stage: 0,
+        progress: 0,
+        reworks: 0,
+        focusSpent: 1,
+        completed: steadyEarned,
+        earnedValue: steadyEarned,
+        netValue: steadyEarned - 1,
+      });
+      expect(row.runs.growing.result).toMatchObject({
+        card: 'growing',
+        cardLevel: 0,
+        stage: 1,
+        progress: row.factors.matureAt,
+        reworks: 0,
+        focusSpent: 1,
+        completed: growingEarned,
+        earnedValue: growingEarned,
+        netValue: growingEarned - 1,
+      });
+      expect(row.margin).toBe(row.runs.growing.result.netValue - row.runs.steady.result.netValue);
+    }
+  });
+
+  it('同時比較の入力を再生すると差引が一致し、元状態を変えない', () => {
+    const data = compareMatureJointFactors();
+    for (const role of JOINT_ROLES) {
+      const row = data.rows[role as MatureJointRole];
+      for (const strategy of ['steady', 'growing'] as const) {
+        let live = create(data.conditions.seed, 10, row.factors);
+        let saved = structuredClone(live);
+        expect(live.factors).toEqual(row.factors);
+        expect(live.cardLevel).toBe(0);
+        for (const input of row.runs[strategy].inputs) {
+          const previous = live;
+          const before = structuredClone(live);
+          live = apply(live, input);
+          saved = apply(JSON.parse(JSON.stringify(saved)), input);
+          expect(previous).toEqual(before);
+          expect(saved).toEqual(live);
+        }
+        expect(summarizeMature(live)).toEqual(row.runs[strategy].result);
+        expect(live.cardLevel).toBe(0);
       }
     }
   });

@@ -6,6 +6,7 @@ import { defaultMeta, purchaseUnlock } from '../state/meta';
 import { REPLAY_SCHEMA_VERSION, snapshotReplayContent, type ReplayBlob } from '../state/replay';
 import { CURRENT_RUN_RULESET } from '../state/runPersistence';
 import { summarizeBuild } from './buildHistory';
+import { presentNextBuildAdvice } from './nextBuildAdvice';
 import { recommendNextBuild } from './nextBuildRecommendation';
 
 const QUALITY = ['auto-test', 'static-analysis'];
@@ -154,5 +155,56 @@ describe('RI-296 次に試す運営方針', () => {
     expect(recommendNextBuild([another, quality], meta)).toEqual(proposed);
     expect(meta).toEqual(originalMeta);
     expect(records).toEqual(originalRecords);
+  });
+
+  it('壊れた記録は取得実績に数えず、提案処理を止めない', () => {
+    const broken = { id: 'broken' } as ReplayBlob;
+    expect(recommendNextBuild([broken, quality], defaultMeta())).toEqual(
+      recommendNextBuild([quality], defaultMeta()),
+    );
+  });
+});
+
+describe('RI-296 開始画面向けの提案表示', () => {
+  it('履歴0件では一般候補を出し、空表示にしない', () => {
+    const view = presentNextBuildAdvice([], defaultMeta());
+    expect(view.status).toBe('general');
+    expect(view.statusLabel).toBe('一般的な試用候補');
+    expect(view.suggestionLabel).toBe('自動テスト強化＋静的解析導入');
+    expect(view.summary.length).toBeGreaterThan(0);
+    expect(view.ignoreHint).toContain('無視して');
+    expect(presentNextBuildAdvice(null, defaultMeta())).toEqual(view);
+  });
+
+  it('一部だけ経験済みなら未経験の1案を決定的に出す', () => {
+    const view = presentNextBuildAdvice([quality], defaultMeta());
+    expect(view).toMatchObject({
+      status: 'recorded-alternative',
+      suggestionLabel: 'PRサイズ制限＋レビューBot導入',
+      referencedReplayIds: [quality.id],
+    });
+    expect(view.summary).toContain('自動テスト強化＋静的解析導入');
+    expect(view.unlockNotes.some((note) => note.includes('レビューBot導入'))).toBe(true);
+    expect(presentNextBuildAdvice([quality], defaultMeta())).toEqual(view);
+  });
+
+  it('全方針を経験済みでも案内を残し、開始を妨げない文言にする', () => {
+    const view = presentNextBuildAdvice([quality, review], defaultMeta());
+    expect(view.status).toBe('all-tried');
+    expect(view.statusLabel).toBe('未経験候補なし');
+    expect(view.suggestionLabel).toBeNull();
+    expect(view.summary).toContain('新しい未経験候補はありません');
+    expect(view.ignoreHint.length).toBeGreaterThan(0);
+    expect(view.headline.length).toBeGreaterThan(0);
+  });
+
+  it('入力順が違っても同じ表示になり、壊れた入力でも落ちない', () => {
+    const first = presentNextBuildAdvice([review, quality], defaultMeta());
+    const second = presentNextBuildAdvice([quality, review], defaultMeta());
+    expect(first).toEqual(second);
+    expect(presentNextBuildAdvice([{ id: 'broken' } as ReplayBlob], defaultMeta()).status).toBe(
+      'general',
+    );
+    expect(presentNextBuildAdvice(undefined, undefined).summary.length).toBeGreaterThan(0);
   });
 });

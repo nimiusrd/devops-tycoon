@@ -759,6 +759,7 @@ function AppContentView({ game, run }: { game: GameHandle; run: UseRun }) {
             hypothesisSaveFailed={hypothesisNote.saveFailed}
             hypothesisUnrecorded={hypothesisUnrecorded}
             runLaunchPending={runLaunchPending}
+            replays={run.replays}
             onImportRunSave={async (raw) => {
               cancelPendingLaunch();
               const result = await run.importRunSaveText(raw);

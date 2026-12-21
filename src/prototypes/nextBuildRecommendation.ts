@@ -46,17 +46,22 @@ export function recommendNextBuild(
   replays: readonly ReplayBlob[],
   meta: MetaState,
 ): NextBuildRecommendation | null {
-  const builds = replays.flatMap((replay) => {
-    if (
-      replay.ruleset?.version !== CURRENT_RUN_RULESET.version ||
-      replay.ruleset.fingerprint !== CURRENT_RUN_RULESET.fingerprint
-    ) {
+  const builds = (Array.isArray(replays) ? replays : []).flatMap((replay) => {
+    try {
+      if (
+        !replay ||
+        replay.ruleset?.version !== CURRENT_RUN_RULESET.version ||
+        replay.ruleset.fingerprint !== CURRENT_RUN_RULESET.fingerprint
+      ) {
+        return [];
+      }
+      const summary = summarizeBuild(replay);
+      return summary
+        ? [{ id: replay.id, cardIds: new Set(summary.cards.map((card) => card.defId)) }]
+        : [];
+    } catch {
       return [];
     }
-    const summary = summarizeBuild(replay);
-    return summary
-      ? [{ id: replay.id, cardIds: new Set(summary.cards.map((card) => card.defId)) }]
-      : [];
   });
 
   const availableCards = unlockedContent(meta).cards;

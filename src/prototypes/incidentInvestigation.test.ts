@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyInvestigationInput as apply,
   baselineInvestigationRules,
+  compareInvestigationMidSymptoms,
   compareInvestigationSensitivities,
   compareInvestigationStrategies,
   createInvestigationPrototype as create,
@@ -11,10 +12,12 @@ import {
   viewInvestigation,
   weighCauseOutcomes,
   type InvestigationFactor,
+  type MidSymptomRow,
   type SensitivityRow,
   type SensitivityStrategy,
 } from './incidentInvestigation';
 import comparison from '../../docs/prototypes/incident-investigation-comparison.json';
+import midSymptom from '../../docs/prototypes/incident-investigation-mid-symptom.json';
 import sensitivity from '../../docs/prototypes/incident-investigation-sensitivity.json';
 
 const factors: InvestigationFactor[] = [
@@ -178,6 +181,84 @@ describe('RI-172 原因調査', () => {
       type: 'investigate',
     });
     expect(apply(unaffordable, { type: 'interrupt' })).toBe(unaffordable);
+  });
+  it('調査1tick後の症状更新は事前確率だけを一度変え、原因は再抽選しない', () => {
+    const rules = {
+      ...baselineInvestigationRules,
+      interruptFocus: 0,
+      midInvestigationPriorPercent: 77,
+    };
+    const started = apply(create(1, 2, rules), { type: 'investigate' });
+    expect(viewInvestigation(started)).toMatchObject({
+      knownCause: null,
+      priorConfigurationPercent: 50,
+      likelyCause: null,
+      symptomUpdated: false,
+    });
+    const updated = apply(started, { type: 'tick' });
+    expect(updated.cause).toBe('code');
+    expect(updated).toMatchObject({
+      knownCause: null,
+      phase: 'investigating',
+      workLeft: 1,
+      customerLoss: 4,
+      symptomUpdated: true,
+    });
+    expect(updated.rules?.priorConfigurationPercent).toBe(77);
+    expect(viewInvestigation(updated)).toMatchObject({
+      knownCause: null,
+      priorConfigurationPercent: 77,
+      likelyCause: 'configuration',
+      symptomUpdated: true,
+    });
+    expect(viewInvestigation(updated)).not.toHaveProperty('cause');
+    const beforeView = structuredClone(updated);
+    for (let i = 0; i < 10; i++) viewInvestigation(updated);
+    expect(updated).toEqual(beforeView);
+    expect(viewInvestigation(create(0, 2, rules))).toEqual(
+      viewInvestigation(create(1, 2, { ...rules })),
+    );
+    const revealed = apply(updated, { type: 'tick' });
+    expect(revealed).toMatchObject({
+      knownCause: 'code',
+      phase: 'active',
+      symptomUpdated: true,
+    });
+    expect(revealed.rules?.priorConfigurationPercent).toBe(77);
+    const noMid = apply(
+      apply(create(1, 2, { ...baselineInvestigationRules, interruptFocus: 0 }), {
+        type: 'investigate',
+      }),
+      { type: 'tick' },
+    );
+    expect(noMid.symptomUpdated).toBeUndefined();
+    expect(viewInvestigation(noMid).priorConfigurationPercent).toBe(50);
+    const aborted = apply(updated, { type: 'interrupt' });
+    expect(aborted.knownCause).toBeNull();
+    expect(viewInvestigation(aborted).likelyCause).toBe('configuration');
+    const guessed = apply(aborted, {
+      type: 'recover',
+      method: investigationGuessMethod(viewInvestigation(aborted).priorConfigurationPercent),
+    });
+    expect(guessed.method).toBe('configuration');
+    expect(guessed.workLeft).toBe(baselineInvestigationRules.wrongFixWork);
+    const leanCode = apply(
+      apply(
+        apply(create(0, 2, { ...rules, midInvestigationPriorPercent: 23 }), {
+          type: 'investigate',
+        }),
+        { type: 'tick' },
+      ),
+      { type: 'interrupt' },
+    );
+    expect(viewInvestigation(leanCode).likelyCause).toBe('code');
+    expect(leanCode.cause).toBe('configuration');
+    const missed = apply(leanCode, {
+      type: 'recover',
+      method: investigationGuessMethod(viewInvestigation(leanCode).priorConfigurationPercent),
+    });
+    expect(missed.method).toBe('code');
+    expect(missed.workLeft).toBe(baselineInvestigationRules.wrongFixWork);
   });
   it('動かした要因ごとに即応と調査の優劣が反転する段を再計算する', () => {
     expect(sensitivity.humanPlaytest).toBe(false);
@@ -411,5 +492,89 @@ describe('RI-172 原因調査', () => {
     expect(control.inputs).toEqual(legacy.inputs);
     expect(control.result).toEqual(legacy.result);
     expect(legacy.initial).not.toHaveProperty('rules');
+  });
+  it('調査途中の症状更新後に中断して有力原因を直す期待値を期末2の即巻き戻しと比べる', () => {
+    expect(midSymptom.humanPlaytest).toBe(false);
+    expect(midSymptom.baseline).toEqual(baselineInvestigationRules);
+    expect(midSymptom.moved).toEqual({
+      interruptFocus: 0,
+      midInvestigationPriorPercent: [50, 57, 76, 77],
+    });
+    expect(midSymptom.resources).toEqual({
+      shippedValue: 20,
+      focus: 4,
+      customerLossPerTick: 4,
+      otherValuePerTick: 2,
+      investigationTicks: 2,
+      correctFixTicks: 1,
+      horizons: [2, 8],
+      seeds: [0, 1],
+    });
+    const rows = compareInvestigationMidSymptoms();
+    expect(rows).toEqual(midSymptom.results);
+    const weighted = (prior: number, horizon: number, strategy: MidSymptomRow['strategy']) => {
+      const selected = rows.filter(
+        (row) => row.updatedPriorConfigurationPercent === prior && row.horizon === horizon,
+      );
+      return weighCauseOutcomes(...pair(selected, horizon, strategy), prior);
+    };
+    expect(weighted(50, 2, 'rollback')).toBe(300);
+    expect(weighted(50, 2, 'investigate')).toBe(-300);
+    expect(weighted(50, 2, 'interrupt-likely')).toBe(-500);
+    expect(weighted(50, 2, 'interrupt-rollback')).toBe(-400);
+    expect(weighted(57, 2, 'interrupt-likely')).toBe(-290);
+    expect(weighted(57, 2, 'investigate')).toBe(-300);
+    expect(weighted(57, 2, 'rollback')).toBe(300);
+    expect(weighted(76, 2, 'interrupt-likely')).toBe(280);
+    expect(weighted(76, 2, 'rollback')).toBe(300);
+    expect(weighted(77, 2, 'interrupt-likely')).toBe(310);
+    expect(weighted(77, 2, 'rollback')).toBe(300);
+    expect(weighted(77, 2, 'interrupt-likely')).toBeGreaterThan(weighted(77, 2, 'rollback'));
+    expect(weighted(76, 2, 'interrupt-likely')).toBeLessThan(weighted(76, 2, 'rollback'));
+    expect(weighted(77, 8, 'interrupt-likely')).toBe(1510);
+    expect(weighted(77, 8, 'rollback')).toBe(1500);
+    expect(weighted(77, 8, 'investigate')).toBe(1600);
+    for (const row of rows) {
+      expect(row.initial.cause).toBe(row.seed === 0 ? 'configuration' : 'code');
+      expect(row.initial.rules).toMatchObject({
+        interruptFocus: 0,
+        priorConfigurationPercent: 50,
+        midInvestigationPriorPercent: row.updatedPriorConfigurationPercent,
+      });
+      expect(viewInvestigation(row.initial)).not.toHaveProperty('cause');
+      expect(viewInvestigation(row.initial).knownCause).toBeNull();
+      if (row.seed === 0) {
+        const twin = rows.find(
+          (candidate) =>
+            candidate.seed === 1 &&
+            candidate.updatedPriorConfigurationPercent === row.updatedPriorConfigurationPercent &&
+            candidate.horizon === row.horizon &&
+            candidate.strategy === row.strategy,
+        )!;
+        expect(viewInvestigation(twin.initial)).toEqual(viewInvestigation(row.initial));
+        if (row.strategy !== 'investigate') expect(twin.inputs).toEqual(row.inputs);
+      }
+      if (row.strategy === 'interrupt-likely') {
+        const recover = row.inputs.find((input) => input.type === 'recover');
+        expect(recover).toEqual({
+          type: 'recover',
+          method: investigationGuessMethod(row.updatedPriorConfigurationPercent),
+        });
+      }
+      let live = row.initial;
+      let saved = structuredClone(live);
+      for (const input of row.inputs) {
+        const previous = live;
+        const before = structuredClone(live);
+        live = apply(live, input);
+        saved = apply(JSON.parse(JSON.stringify(saved)), input);
+        expect(previous).toEqual(before);
+        expect(saved).toEqual(live);
+        expect(live.cause).toBe(row.initial.cause);
+      }
+      expect(summarizeInvestigation(live)).toEqual(row.result);
+      expect(viewInvestigation(live)).not.toHaveProperty('cause');
+      expect(live.tick).toBe(live.horizon);
+    }
   });
 });

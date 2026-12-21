@@ -6243,6 +6243,9 @@ html:has(.title-screen.title-command) .title-screen.title-command {
   margin: 6px 0;
   font-size: 13px;
 }
+.recruit-sample .pill {
+  white-space: normal;
+}
 .recruit-note {
   margin: 4px 0;
   color: var(--text-dim);

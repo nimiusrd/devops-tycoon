@@ -3,14 +3,18 @@ import {
   applyTimedInput as apply,
   compareTimedSensitivity,
   compareTimedStrategies,
+  compareTimedWait,
   createTimedPrototype as create,
   peakSignalTick,
   projectUngatedAlwaysBoosted,
+  runTimedStrategy,
   summarizeTimed,
   viewTimed,
+  waitActivateTick,
 } from './timedPolicy';
 import comparison from '../../docs/prototypes/timed-policy-comparison.json';
 import sensitivity from '../../docs/prototypes/timed-policy-sensitivity.json';
+import waitComparison from '../../docs/prototypes/timed-policy-wait-comparison.json';
 
 describe('RI-181 時限施策', () => {
   it('発動前に期限とレビュー速度が見え、閲覧は状態を変えない', () => {
@@ -270,5 +274,82 @@ describe('RI-181 時限施策', () => {
       legal = apply(JSON.parse(JSON.stringify(legal)), input);
     }
     expect(summarizeTimed(legal)).toEqual(report.reactivation.legal.result);
+  });
+  it('予兆を見て山場開始まで待つと、即発動で反転した予兆条件が初回の優劣へ戻る', () => {
+    const report = compareTimedWait();
+    expect(report).toEqual(waitComparison);
+    expect(report.board.fixedStrategies).toBe(true);
+    expect(report.board.humanPlaytest).toBe(false);
+    expect(report.board.duration).toBe(3);
+    expect(report.board.baselineWaitOrders).toEqual({
+      3: 'hold = wait > early',
+      8: 'wait > hold > early',
+    });
+    expect(waitActivateTick(0)).toBe(4);
+    expect(waitActivateTick(1)).toBe(3);
+    expect(waitActivateTick(2)).toBe(3);
+    expect(waitActivateTick(4)).toBe(3);
+    expect(peakSignalTick(4)).toBe(0);
+    const ranking = (horizon: number, foreshadowing: number) =>
+      report.rankings.find(
+        (row) => row.horizon === horizon && row.foreshadowing === foreshadowing,
+      )!;
+    expect(ranking(8, 1).nets).toEqual({ hold: 21, early: 20, peak: 24, wait: 24 });
+    expect(ranking(8, 1).waitOrder).toBe('wait > hold > early');
+    expect(ranking(8, 3).nets).toEqual({ hold: 21, early: 20, peak: 22, wait: 24 });
+    expect(ranking(8, 3).immediateReversed).toBe(false);
+    expect(ranking(8, 4).immediateOrder).toBe('hold > peak = early');
+    expect(ranking(8, 4).nets).toEqual({ hold: 21, early: 20, peak: 20, wait: 24 });
+    expect(ranking(8, 4).waitOrder).toBe('wait > hold > early');
+    expect(ranking(8, 4).immediateReversed).toBe(true);
+    expect(ranking(8, 4).waitRestoredBaseline).toBe(true);
+    expect(ranking(3, 2).immediateOrder).toBe('hold > peak = early');
+    expect(ranking(3, 2).nets).toEqual({ hold: 6, early: 5, peak: 5, wait: 6 });
+    expect(ranking(3, 2).activations).toEqual({ hold: 0, early: 1, peak: 1, wait: 0 });
+    expect(ranking(3, 2).waitOrder).toBe('hold = wait > early');
+    expect(ranking(3, 4).waitRestoredBaseline).toBe(true);
+    expect(
+      report.rankings
+        .filter((row) => row.immediateReversed)
+        .map((row) => `${row.horizon}:${row.foreshadowing}`),
+    ).toEqual(['3:2', '3:3', '3:4', '8:4']);
+    expect(report.rankings.every((row) => row.waitRestoredBaseline)).toBe(true);
+    const waited = runTimedStrategy(8, 'wait', 3, 4);
+    expect(waited.result.affectedTicks).toEqual([4, 5, 6]);
+    expect(waited.result.activations).toBe(1);
+    expect(waited.inputs.filter((input) => input.type === 'activate')).toHaveLength(1);
+    const immediate = runTimedStrategy(8, 'peak', 3, 4);
+    expect(immediate.result.affectedTicks).toEqual([1, 2, 3]);
+    expect(immediate.result.netValue).toBe(20);
+    const lateSignal = runTimedStrategy(8, 'wait', 3, 0);
+    expect(lateSignal.result.affectedTicks).toEqual(
+      runTimedStrategy(8, 'peak', 3, 0).result.affectedTicks,
+    );
+    expect(runTimedStrategy(3, 'wait', 3, 4).result.activations).toBe(0);
+    expect(
+      report.rows.every(
+        (row) =>
+          row.duration === 3 &&
+          row.seed === 1 &&
+          row.initial.focus === 2 &&
+          row.initial.permanentAdd === 1 &&
+          row.codingInflowPerTick === 1,
+      ),
+    ).toBe(true);
+  });
+  it('待つ戦略の比較は毎入力の保存再開と再生が一致する', () => {
+    for (const row of compareTimedWait().rows) {
+      let live = row.initial;
+      let saved = structuredClone(live);
+      for (const input of row.inputs) {
+        const previous = live;
+        const before = structuredClone(live);
+        live = apply(live, input);
+        saved = apply(JSON.parse(JSON.stringify(saved)), input);
+        expect(previous).toEqual(before);
+        expect(saved).toEqual(live);
+      }
+      expect(summarizeTimed(live)).toEqual(row.result);
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { createAudioEngine, type AudioEngine, type AudioEngineOptions } from '../audio/audioEngine';
+import type { SfxId } from '../audio/sounds';
 import type { RunState } from '../sim/run/types';
 import type { SprintState, Task } from '../sim/types';
 
@@ -9,7 +10,11 @@ const STOP_AFTER_MS = 1_400;
 const MAX_SAMPLE_GAP_MS = 500;
 const FADE_STEP_MS = 50;
 const FADE_STEPS = 5;
+/** 危険 SFX `fireSpread` の実尺 320 ms に、復帰開始までの余裕を足す。 */
+const DANGER_SFX_HOLD_MS = 400;
 export const REVIEW_LAYER_VOLUME = 0.09;
+export const REVIEW_LAYER_DUCK_VOLUME = 0.02;
+export const REVIEW_LAYER_DUCK_HOLD_MS = DANGER_SFX_HOLD_MS;
 
 type ReviewMusicSnapshot = Readonly<
   Pick<RunState, 'phase' | 'currentSprintId'> & {
@@ -68,6 +73,8 @@ export function createReviewMusicPrototype(options: AudioEngineOptions = {}): Re
   let layer: HTMLAudioElement | null = null;
   let url: string | null = null;
   let fade: ReturnType<typeof setInterval> | null = null;
+  let duckHold: ReturnType<typeof setTimeout> | null = null;
+  let ducking = false;
   let unlocking: Promise<void> | null = null;
 
   function cancelFade(): void {
@@ -75,8 +82,15 @@ export function createReviewMusicPrototype(options: AudioEngineOptions = {}): Re
     fade = null;
   }
 
+  function cancelDuck(): void {
+    if (duckHold !== null) clearTimeout(duckHold);
+    duckHold = null;
+    ducking = false;
+  }
+
   function stopLayer(): void {
     cancelFade();
+    cancelDuck();
     const el = layer;
     layer = null;
     if (!el) return;
@@ -100,6 +114,24 @@ export function createReviewMusicPrototype(options: AudioEngineOptions = {}): Re
       cancelFade();
       if (target === 0) stopLayer();
     }, FADE_STEP_MS);
+  }
+
+  function restoreAfterDuck(): void {
+    duckHold = null;
+    ducking = false;
+    const el = layer;
+    if (!el) return;
+    fadeLayer(el, active ? REVIEW_LAYER_VOLUME : 0);
+  }
+
+  function duckLayerForDangerSfx(): void {
+    const el = layer;
+    if (!el) return;
+    cancelFade();
+    ducking = true;
+    el.volume = Math.min(el.volume, REVIEW_LAYER_DUCK_VOLUME);
+    if (duckHold !== null) clearTimeout(duckHold);
+    duckHold = setTimeout(restoreAfterDuck, DANGER_SFX_HOLD_MS);
   }
 
   function startLayer(): void {
@@ -135,6 +167,10 @@ export function createReviewMusicPrototype(options: AudioEngineOptions = {}): Re
     stopLayer();
   }
 
+  function canPlaySfx(): boolean {
+    return Boolean(AudioCtor) && !base.isDisposed() && !base.isMuted() && base.isUnlocked();
+  }
+
   return {
     ...base,
     unlock() {
@@ -145,6 +181,11 @@ export function createReviewMusicPrototype(options: AudioEngineOptions = {}): Re
           unlocking = null;
         });
       return unlocking;
+    },
+    playSfx(id: SfxId) {
+      const playable = canPlaySfx();
+      base.playSfx(id);
+      if (playable && id === 'fireSpread') duckLayerForDangerSfx();
     },
     setBgmTone(tone) {
       if (base.isDisposed()) return;
@@ -182,8 +223,10 @@ export function createReviewMusicPrototype(options: AudioEngineOptions = {}): Re
       if (nowMs - conditionSince < (active ? STOP_AFTER_MS : START_AFTER_MS)) return;
       active = !active;
       conditionSince = null;
-      if (layer) fadeLayer(layer, active ? REVIEW_LAYER_VOLUME : 0);
-      else if (active) startLayer();
+      if (layer) {
+        if (!active) cancelDuck();
+        if (!ducking) fadeLayer(layer, active ? REVIEW_LAYER_VOLUME : 0);
+      } else if (active) startLayer();
     },
     dispose() {
       resetObservation();

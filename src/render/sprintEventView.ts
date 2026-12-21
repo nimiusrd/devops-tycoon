@@ -40,12 +40,62 @@ export interface SprintInterventionFeedback {
 /** 緊急対応が返した鎮火IDだけを使う。自然出荷やレビュー完了は成果に含めない（#682）。 */
 function formatFirefightResult(effect: InterventionEffect | undefined): string | null {
   const taskId = effect?.containedTaskId;
-  return effect?.actionId === 'firefight' &&
-    taskId != null &&
-    Number.isInteger(taskId) &&
-    taskId >= 0
+  return effect?.actionId === 'firefight' && isRecordedTaskId(taskId)
     ? `PR #${taskId} を鎮火 → レビュー待ち`
     : null;
+}
+
+/** 介入結果に残った対象IDだけを識別に使う。欠落・不正値は件数表示へ戻す（#682）。 */
+function isRecordedTaskId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function recordedTaskIds(ids: readonly unknown[] | undefined): number[] | null {
+  if (!ids || ids.length === 0) return null;
+  return ids.every(isRecordedTaskId) ? [...ids] : null;
+}
+
+function formatTaskIdList(ids: readonly number[]): string {
+  return `PR ${ids.map((id) => `#${id}`).join('・')}`;
+}
+
+/**
+ * レビュー介入が実際に処理したIDだけを示す。出荷・期限・機能完成は記録がないので言わない。
+ * IDが件数と一致しない部分記録では、識別成功を補わず件数だけを残す。
+ */
+function formatReviewTargetResult(
+  effect: InterventionEffect | undefined,
+  showZero: boolean,
+): string | null {
+  if (effect?.reviewedCount == null) return null;
+  if (effect.reviewedCount === 0) return showZero ? 'PR0件処理' : null;
+  const ids = recordedTaskIds(effect.affectedTaskIds);
+  if (ids && ids.length === effect.reviewedCount) {
+    return `${formatTaskIdList(ids)} を処理`;
+  }
+  return `PR${effect.reviewedCount}件処理`;
+}
+
+/** 分割・差配など、適用した対象IDだけを短く示す。期限達成は記録できないので使わない。 */
+function formatAppliedTargetResult(
+  actionId: ActionId,
+  effect: InterventionEffect | undefined,
+  history: boolean,
+): string | null {
+  const rawIds = effect?.affectedTaskIds;
+  if (!rawIds || rawIds.length === 0) return null;
+  const ids = recordedTaskIds(rawIds);
+  if (!ids) {
+    if (history) return `${rawIds.length}件に適用`;
+    return actionId === 'splitPr'
+      ? `PR${rawIds.length}件分割`
+      : actionId === 'assignTask'
+        ? `${rawIds.length}件差配`
+        : `${rawIds.length}件に適用`;
+  }
+  if (actionId === 'splitPr') return `${formatTaskIdList(ids)} を分割`;
+  if (actionId === 'assignTask') return `${formatTaskIdList(ids)} を差配`;
+  return history ? `${ids.length}件に適用` : `${ids.length}件に適用`;
 }
 
 /** 実際に返った介入結果だけを、短時間保持する出来事行へ変換する。 */
@@ -64,21 +114,22 @@ export function formatInterventionFeedback(feedback: SprintInterventionFeedback)
 
   const effect = outcome.effect;
   const firefightResult = id === 'firefight' ? formatFirefightResult(effect) : null;
+  const reviewResult =
+    id === 'interruptReview' || id === 'pairReview' ? formatReviewTargetResult(effect, true) : null;
+  const appliedResult =
+    id === 'splitPr' || id === 'assignTask' ? formatAppliedTargetResult(id, effect, false) : null;
   const parts: string[] = [];
   if (id === 'firefight') {
     parts.push(firefightResult ?? '鎮火結果を確認できません');
-  } else if (effect?.reviewedCount != null) {
+  } else if (reviewResult) {
     // レビュー処理は出荷成功を意味しない。0 件も実測として示す。
+    parts.push(reviewResult);
+  } else if (appliedResult) {
+    parts.push(appliedResult);
+  } else if (effect?.reviewedCount != null) {
     parts.push(`PR${effect.reviewedCount}件処理`);
   } else if (effect?.affectedTaskIds && effect.affectedTaskIds.length > 0) {
-    const count = effect.affectedTaskIds.length;
-    parts.push(
-      id === 'splitPr'
-        ? `PR${count}件分割`
-        : id === 'assignTask'
-          ? `${count}件差配`
-          : `${count}件に適用`,
-    );
+    parts.push(`${effect.affectedTaskIds.length}件に適用`);
   }
   if (effect?.modifier) {
     const modifierLabel = {
@@ -200,10 +251,22 @@ function formatIntervention(
   const icon = resolveIconKey(def?.icon, 'focus');
   const label = def?.label ?? effect.actionId;
   const firefightResult = formatFirefightResult(effect);
+  const reviewResult =
+    effect.actionId === 'interruptReview' || effect.actionId === 'pairReview'
+      ? formatReviewTargetResult(effect, false)
+      : null;
+  const appliedResult =
+    effect.actionId === 'splitPr' || effect.actionId === 'assignTask'
+      ? formatAppliedTargetResult(effect.actionId, effect, true)
+      : null;
   const parts: string[] = [];
 
   if (effect.actionId === 'firefight') {
     parts.push(firefightResult ?? '鎮火結果を確認できません');
+  } else if (reviewResult) {
+    parts.push(reviewResult);
+  } else if (appliedResult) {
+    parts.push(appliedResult);
   } else if (effect.reviewedCount != null && effect.reviewedCount > 0) {
     parts.push(`PR${effect.reviewedCount}件処理`);
   } else if (effect.affectedTaskIds && effect.affectedTaskIds.length > 0) {

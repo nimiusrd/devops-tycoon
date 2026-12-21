@@ -189,7 +189,7 @@ it('狭幅の1行枠はPR分割の成功要約に限り、優先する警告を�
   };
   const success = mountTicker({ events: [], outcomeFeedback: split, dock: 'status' });
   expect(success.find('event-ticker').props['data-split-summary']).toBe('true');
-  expect(content(success.find('event-ticker-summary'))).toContain('PR1件分割');
+  expect(content(success.find('event-ticker-summary'))).toContain('PR #7 を分割');
   success.unmount();
 
   const warning = mountTicker({
@@ -250,7 +250,7 @@ describe('EventTicker の介入結果の期限（#536）', () => {
     });
     expect(next.find('event-ticker').props['data-feedback-held']).toBe('true');
     expect(next.setTimer).toHaveBeenCalledWith(expect.any(Function), 2500);
-    expect(content(next.find('event-ticker-summary'))).toContain('1件差配');
+    expect(content(next.find('event-ticker-summary'))).toContain('PR #3 を差配');
   });
 });
 

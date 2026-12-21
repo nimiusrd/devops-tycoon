@@ -39,7 +39,7 @@ describe('sprintEventView（RI-52）', () => {
     const view = formatSprintEvent(event);
     expect(view.icon).toBe('interruptReview');
     expect(view.text).toContain('割り込みレビュー');
-    expect(view.text).toContain('PR4件処理');
+    expect(view.text).toContain('PR #0・#1・#2・#3 を処理');
     expect(view.text).toContain('追加シニアHP -3');
   });
 

@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BGM_URLS, SFX_URLS } from '../audio/sounds';
 import { RunEngine } from '../sim/run/engine';
-import { createReviewMusicPrototype } from './reviewMusic';
+import {
+  createReviewMusicPrototype,
+  REVIEW_LAYER_DUCK_HOLD_MS,
+  REVIEW_LAYER_DUCK_VOLUME,
+  REVIEW_LAYER_VOLUME,
+} from './reviewMusic';
 
 type Prototype = ReturnType<typeof createReviewMusicPrototype>;
 type Snapshot = Parameters<Prototype['observe']>[0];
@@ -231,6 +236,143 @@ describe('レビュー滞留に連動する音楽層の試作', () => {
     }
     expect(test.layerStarts()).toBe(1);
     expect(test.currentLayer()).toBeUndefined();
+    expect(observed.dispatch('overtime')).toEqual(base.dispatch('overtime'));
+    observed.step(1_000);
+    base.step(1_000);
+    expect(observed.snapshot()).toEqual(base.snapshot());
+  });
+
+  it('危険 SFX のあいだだけ層を下げ、他の SFX では下げず、保持後に戻す', async () => {
+    const test = setup();
+    audio = test.audio;
+    await audio.unlock();
+    observe(audio, 8, 0, 900);
+    await vi.advanceTimersByTimeAsync(250);
+    const layer = test.currentLayer();
+    expect(layer?.volume).toBe(REVIEW_LAYER_VOLUME);
+
+    audio.playSfx('interventionHit');
+    audio.playSfx('ship');
+    audio.playSfx('ceremony');
+    expect(layer?.volume).toBe(REVIEW_LAYER_VOLUME);
+
+    audio.playSfx('fireSpread');
+    expect(layer).toMatchObject({ volume: REVIEW_LAYER_DUCK_VOLUME, paused: false, loop: true });
+    expect(test.layerStarts()).toBe(1);
+    await vi.advanceTimersByTimeAsync(REVIEW_LAYER_DUCK_HOLD_MS - 1);
+    expect(layer?.volume).toBe(REVIEW_LAYER_DUCK_VOLUME);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(layer?.volume).toBe(REVIEW_LAYER_VOLUME);
+    expect(test.currentLayer()).toBe(layer);
+    expect(test.layerStarts()).toBe(1);
+  });
+
+  it('連続する危険 SFX は保持を延ばし、ミュート中や unlock 前は層を下げない', async () => {
+    const test = setup();
+    audio = test.audio;
+    observe(audio, 8, 0, 900);
+    audio.playSfx('fireSpread');
+    expect(test.currentLayer()).toBeUndefined();
+
+    await audio.unlock();
+    await vi.advanceTimersByTimeAsync(250);
+    const layer = test.currentLayer();
+    audio.setMuted(true);
+    audio.playSfx('fireSpread');
+    expect(layer?.volume).toBe(REVIEW_LAYER_VOLUME);
+
+    audio.setMuted(false);
+    audio.playSfx('fireSpread');
+    expect(layer?.volume).toBe(REVIEW_LAYER_DUCK_VOLUME);
+    await vi.advanceTimersByTimeAsync(250);
+    audio.playSfx('fireSpread');
+    expect(layer?.volume).toBe(REVIEW_LAYER_DUCK_VOLUME);
+    await vi.advanceTimersByTimeAsync(REVIEW_LAYER_DUCK_HOLD_MS - 1);
+    expect(layer?.volume).toBe(REVIEW_LAYER_DUCK_VOLUME);
+    await vi.advanceTimersByTimeAsync(1 + 250);
+    expect(layer?.volume).toBe(REVIEW_LAYER_VOLUME);
+    expect(test.layerStarts()).toBe(1);
+  });
+
+  it('解除フェード中の危険 SFX は層を下げたまま止め、復帰で再始動しない', async () => {
+    const test = setup();
+    audio = test.audio;
+    await audio.unlock();
+    observe(audio, 8, 0, 900);
+    await vi.advanceTimersByTimeAsync(250);
+    observe(audio, 3, 1_000, 2_400);
+    const layer = test.currentLayer();
+    expect(layer).toBeDefined();
+    audio.playSfx('fireSpread');
+    expect(layer?.volume).toBe(REVIEW_LAYER_DUCK_VOLUME);
+    await vi.advanceTimersByTimeAsync(REVIEW_LAYER_DUCK_HOLD_MS + 250);
+    expect(test.currentLayer()).toBeUndefined();
+    expect(test.layerStarts()).toBe(1);
+  });
+
+  it('ダッキング保持中に解除が確定したら層を止め、復帰で音量を戻さない', async () => {
+    const test = setup();
+    audio = test.audio;
+    await audio.unlock();
+    observe(audio, 8, 0, 900);
+    await vi.advanceTimersByTimeAsync(250);
+    observe(audio, 3, 1_000, 2_200);
+    audio.playSfx('fireSpread');
+    const layer = test.currentLayer();
+    expect(layer?.volume).toBe(REVIEW_LAYER_DUCK_VOLUME);
+    audio.observe(snapshot(3), 2_300);
+    audio.observe(snapshot(3), 2_400);
+    expect(layer?.volume).toBe(REVIEW_LAYER_DUCK_VOLUME);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(test.currentLayer()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(REVIEW_LAYER_DUCK_HOLD_MS);
+    expect(test.currentLayer()).toBeUndefined();
+    expect(test.layerStarts()).toBe(1);
+  });
+
+  it('ダッキング中の dispose は保持タイマーを残さず、破棄後の危険 SFX でも再開しない', async () => {
+    const test = setup();
+    audio = test.audio;
+    await audio.unlock();
+    observe(audio, 8, 0, 900);
+    await vi.advanceTimersByTimeAsync(1_500);
+    audio.playSfx('fireSpread');
+    const layer = test.currentLayer();
+    const count = test.elements.length;
+    audio.dispose();
+    expect(layer).toMatchObject({ src: '', paused: true });
+    await vi.advanceTimersByTimeAsync(REVIEW_LAYER_DUCK_HOLD_MS + 250);
+    expect(vi.getTimerCount()).toBe(0);
+
+    audio.playSfx('fireSpread');
+    expect(test.elements).toHaveLength(count);
+  });
+
+  it('危険 SFX で層を下げても sim の入力結果と進行は変わらない', async () => {
+    const test = setup();
+    audio = test.audio;
+    await audio.unlock();
+    const seed = 'ri-283-audio-isolation';
+    const base = new RunEngine({ seed, difficulty: 'normal' });
+    const observed = new RunEngine({ seed, difficulty: 'normal' });
+    for (const engine of [base, observed]) {
+      engine.startRun('normal', [], seed);
+      engine.beginSetupSprint();
+    }
+    for (let t = 0; t <= 2_000; t += 100) {
+      base.step(100);
+      observed.step(100);
+      const state = observed.snapshot();
+      expect(state).toEqual(base.snapshot());
+      const sample = { ...state, sprint: snapshot(8).sprint };
+      const untouched = structuredClone(sample);
+      audio.observe(sample, t);
+      if (t === 1_000) audio.playSfx('fireSpread');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(sample).toEqual(untouched);
+    }
+    expect(test.layerStarts()).toBe(1);
     expect(observed.dispatch('overtime')).toEqual(base.dispatch('overtime'));
     observed.step(1_000);
     base.step(1_000);

@@ -68,9 +68,10 @@ async function measurePlayback(browser, cdp, origin, withLayer) {
 
     const start = await cdp.send('SystemInfo.getProcessInfo');
     const wallStart = performance.now();
-    const playback = await page.evaluate(async () => {
+    const playback = await page.evaluate(async (withLayer) => {
       const { engine, tracks } = window.probe;
       const overlap = [];
+      let restoredVolume = null;
       for (let slot = 0; slot < 50; slot += 1) {
         let count = 3;
         if (slot < 6) count = slot % 2 ? 5 : 6;
@@ -91,13 +92,18 @@ async function measurePlayback(browser, cdp, origin, withLayer) {
         if ([1, 20, 26].includes(slot)) {
           const layer = tracks.find(({ src }) => src.startsWith('blob:'));
           const bgm = tracks.find(({ src }) => src.endsWith('bgm-cloudy.wav'));
+          engine.playSfx('fireSpread');
           overlap.push({
             cloudyTime: bgm.element.currentTime,
             layerTime: layer?.element.currentTime ?? null,
+            layerVolume: layer?.element.volume ?? null,
           });
-          engine.playSfx('fireSpread');
         }
         await new Promise((resolve) => setTimeout(resolve, 100));
+        if (slot === 35) {
+          const liveLayer = tracks.find(({ src }) => src.startsWith('blob:'));
+          restoredVolume = liveLayer?.element.volume ?? null;
+        }
       }
       const layer = tracks.filter(({ src }) => src.startsWith('blob:'));
       const fire = tracks.filter(({ src }) => src.endsWith('sfx-fire-spread.wav'));
@@ -109,10 +115,14 @@ async function measurePlayback(browser, cdp, origin, withLayer) {
         firePlaying: fire.filter(({ played }) => played).length,
         fireEnded: fire.filter(({ ended }) => ended).length,
         fireOverlapped: overlap.filter(({ layerTime }) => layerTime > 0).length,
+        duckedOnDanger: overlap
+          .filter(({ layerTime }) => layerTime > 0)
+          .every(({ layerVolume }) => layerVolume !== null && layerVolume <= 0.02),
+        restoredAfterDuck: withLayer ? restoredVolume === 0.09 : true,
         bgmAdvanced: overlap.at(-1).cloudyTime > overlap[0].cloudyTime,
       };
       return result;
-    });
+    }, withLayer);
     const wallMs = Math.round(performance.now() - wallStart);
     const end = await cdp.send('SystemInfo.getProcessInfo');
     await page.evaluate(() => window.probe.engine.dispose());
@@ -125,6 +135,8 @@ async function measurePlayback(browser, cdp, origin, withLayer) {
       firePlaying: 3,
       fireEnded: 3,
       fireOverlapped: withLayer ? 2 : 0,
+      duckedOnDanger: true,
+      restoredAfterDuck: true,
       bgmAdvanced: true,
     });
 
@@ -153,7 +165,7 @@ async function measureSignal(browser, origin) {
   try {
     return await page.evaluate(async () => {
       const { BGM_URLS, SFX_URLS } = await import('/src/audio/sounds.ts');
-      const { createReviewLayerWav, REVIEW_LAYER_VOLUME } =
+      const { createReviewLayerWav, REVIEW_LAYER_DUCK_VOLUME, REVIEW_LAYER_VOLUME } =
         await import('/src/prototypes/reviewMusic.ts');
       const context = new OfflineAudioContext(1, 1, 22_050);
       const urlSamples = async (url) =>
@@ -166,7 +178,7 @@ async function measureSignal(browser, origin) {
       const results = [];
       for (const [tone, url] of Object.entries(BGM_URLS)) {
         const bgm = await urlSamples(url);
-        for (const withLayer of [false, true]) {
+        for (const layerGain of [0, REVIEW_LAYER_VOLUME, REVIEW_LAYER_DUCK_VOLUME]) {
           let peak = 0;
           let loudestMusic = 0;
           // BGM の全尺を 0.25 秒刻み、層の周期 2 秒を 0.5 秒刻みで重ねる。
@@ -175,18 +187,19 @@ async function measureSignal(browser, origin) {
               let musicPower = 0;
               for (let i = 0; i < fire.length; i += 1) {
                 const base = bgm[(b + i) % bgm.length] * 0.35;
-                const overlay = withLayer ? layer[(l + i) % layer.length] * REVIEW_LAYER_VOLUME : 0;
+                const overlay = layerGain > 0 ? layer[(l + i) % layer.length] * layerGain : 0;
                 const music = base + overlay;
                 peak = Math.max(peak, Math.abs(music + fire[i] * 0.7));
                 musicPower += music ** 2;
               }
               loudestMusic = Math.max(loudestMusic, musicPower);
-              if (!withLayer) break;
+              if (layerGain === 0) break;
             }
           }
           results.push({
             tone,
-            withLayer,
+            withLayer: layerGain > 0,
+            ducked: layerGain === REVIEW_LAYER_DUCK_VOLUME,
             peakDbFS: volume(peak),
             minFireToMusicRmsDb: volume(Math.sqrt(firePower / loudestMusic)),
           });

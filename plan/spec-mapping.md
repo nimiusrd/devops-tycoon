@@ -25,7 +25,7 @@
 | [6](../SPEC.md#6-スプリント中の能動操作) | 介入、集中力、コンボ、対象指定 | `src/sim/actions.ts`, `src/data/balance/actions.ts`, `ActionBar.tsx`, `boardDragPlan.ts` | ✅ 実行値・効果・差配境界をアクションレジストリへ移行済み（RI-110） |
 | [7](../SPEC.md#7-ai導入施策カードデッキ) | デッキ、手札、ドラフト、強化、コレクション | `src/data/cards.ts`, `src/data/balance/cards.ts`, `src/sim/cards.ts`, `CardView.tsx`, `DeckPolicyScreen.tsx`, `CardCollectionScreen.tsx` | ✅ 手札・ドラフト・強化・効果clampなどの共通実行ルールをカードレジストリへ移行済み（RI-122） |
 | [8](../SPEC.md#8-組織文化レリック) | 恒久パッシブ | `src/data/relics.ts`, `src/sim/run/effects.ts` | ✅ |
-| [9](../SPEC.md#9-ランダムイベント周回進行の中核エンジン) | 状態依存イベント | [probability-model.md](../docs/probability-model.md), `src/data/events.ts`, `src/data/balance/run.ts`, `src/sim/run/events.ts` | ✅ イベント率とsoft結果の生存境界をランレジストリへ移行済み（RI-111） |
+| [9](../SPEC.md#9-ランダムイベント周回進行の中核エンジン) | 状態依存イベント | [probability-model.md](../docs/probability-model.md), `src/data/events.ts`, `src/data/eventFollowUp.ts`, `src/data/balance/run.ts`, `src/sim/run/events.ts`, `src/sim/run/engine.ts` | ✅ イベント率とsoft結果の生存境界をランレジストリへ移行済み（RI-111）。巨大PRの後日談は通常抽選外（RI-240） |
 | [10](../SPEC.md#10-ランとボススプリント) | 四半期末ボス | `src/data/bosses.ts`, `src/data/balance/run.ts`, `src/sim/run/engine.ts` | ✅ 四半期スプリント数とショップ・課金のラン値をレジストリへ移行済み（RI-111） |
 | [11](../SPEC.md#11-組織進化ツリー) | ラン内ビルド | `src/data/evolution.ts`, `src/data/balance/run.ts`, `src/sim/run/evolution.ts` | ✅ 進化ポイント報酬の基本値をランレジストリへ移行済み（RI-111） |
 | [12](../SPEC.md#12-キャラクター育成) | 個体、成長、編成、スタミナ、現在ランの経歴 | `src/sim/member/`, `FormationScreen.tsx`, `tests/unit/sim/member.test.ts`, `tests/unit/sim/memberHistory.test.ts` | ✅ |

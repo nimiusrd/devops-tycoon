@@ -14,6 +14,7 @@ import type {
   SprintState,
 } from '../types';
 import type { GrowthOutcome, LeaveReturnNotice, MemberHistory, RosterState } from '../member/types';
+import type { GiantPrFollowUpState } from '../../data/eventFollowUp';
 import type {
   IndustryState,
   OrgScaleState,
@@ -307,6 +308,16 @@ export interface RunState {
   sprintIndexInQuarter: number;
   /** 提示中のビート（beat フェーズのみ。null=非提示）。 */
   beat: BeatState | null;
+  /**
+   * 巨大PRの初回選択と後日談予約（RI-240）。
+   * 未経験・旧セーブでは null または欠落。
+   */
+  giantPrFollowUp?: GiantPrFollowUpState | null;
+  /**
+   * 後日談が通常ビートを繰り延べたときの、次の既存ビートで出すイベント ID。
+   * 繰延がなければ null または欠落。
+   */
+  deferredBeatEventId?: string | null;
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   pendingSprintKind: SprintKind;
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */

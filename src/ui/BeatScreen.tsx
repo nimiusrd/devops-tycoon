@@ -7,6 +7,12 @@
  * 「予算で補強」「一息つく」は選択後にショップ/休息へ遷移する。
  */
 import { useEffect, useRef, useState } from 'react';
+import {
+  GIANT_PR_EVENT_ID,
+  GIANT_PR_FOLLOW_UP_PROMPT_NOTE,
+  giantPrOriginFollowUpHint,
+  isGiantPrOriginChoice,
+} from '../data/eventFollowUp';
 import { getEvent, type EventChoice, type EventDef } from '../data/events';
 import { formatEventChoiceTags, formatEventOutcomeTags } from '../render/eventOutcomeView';
 import { shopOfferBeatPrompt } from '../render/shopOfferView';
@@ -85,6 +91,8 @@ function DecisionDialog({ event, state, onResolve, onDismiss }: DecisionDialogPr
   const { resolveCard, resolveRelic } = useReplayContent();
   const contentResolver = { getCard: resolveCard, getRelic: resolveRelic };
   const prompt = shopOfferBeatPrompt(event, state);
+  const originHintVisible =
+    event.id === GIANT_PR_EVENT_ID && (state.giantPrFollowUp ?? null) === null;
   useDialogOverlayLock(overlayRef, {
     onDismiss: () => {
       if (confirmIndex !== null) {
@@ -119,6 +127,11 @@ function DecisionDialog({ event, state, onResolve, onDismiss }: DecisionDialogPr
         <p className="event-prompt" id="decision-prompt">
           {prompt}
         </p>
+        {originHintVisible && (
+          <p className="event-choice-desc" data-testid="giant-pr-follow-up-note">
+            {GIANT_PR_FOLLOW_UP_PROMPT_NOTE}
+          </p>
+        )}
         {confirming && confirmRisk?.requiresConfirm ? (
           <SpendConfirm
             subject={confirming.label}
@@ -156,6 +169,11 @@ function DecisionDialog({ event, state, onResolve, onDismiss }: DecisionDialogPr
                   choice.description && (
                     <span className="event-choice-desc">{choice.description}</span>
                   )
+                )}
+                {originHintVisible && isGiantPrOriginChoice(i) && (
+                  <span className="event-choice-desc" data-testid={`giant-pr-follow-up-hint-${i}`}>
+                    {giantPrOriginFollowUpHint(i, state.giantPrFollowUp ?? null)}
+                  </span>
                 )}
               </button>
             );

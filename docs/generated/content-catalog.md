@@ -69,6 +69,13 @@
 | 20 | readme-haiku | {"choices":[{"leadsTo":"sprint","outcome":{"aiLiteracy":2,"morale":4}}],"kind":"judgment","maxSignal":{},"minSignal":{},"triggers":{},"weight":0.35} |
 | 21 | meeting-title-refactor | {"choices":[{"leadsTo":"sprint","outcome":{"morale":2,"quality":1}}],"kind":"judgment","maxSignal":{},"minSignal":{},"triggers":{},"weight":0.3} |
 
+## eventFollowUps
+
+| Order | ID | Execution |
+| ---: | --- | --- |
+| 0 | giant-pr-follow-up-review | {"choices":[{"leadsTo":"sprint","outcome":{"budget":-6,"quality":6,"seniorHp":4}},{"leadsTo":"sprint","outcome":{"quality":-3,"seniorHp":2}}],"kind":"decision","maxSignal":{},"minSignal":{},"triggers":{},"weight":1} |
+| 1 | giant-pr-follow-up-split | {"choices":[{"leadsTo":"sprint","outcome":{"morale":8,"quality":4,"seniorHp":-4}},{"leadsTo":"sprint","outcome":{"morale":-4}}],"kind":"decision","maxSignal":{},"minSignal":{},"triggers":{},"weight":1} |
+
 ## difficulties
 
 | Order | ID | Execution |

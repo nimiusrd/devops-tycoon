@@ -18,6 +18,7 @@
  * RI-88（インフラコスト軸・ボス課金）後に missed_crisis の到達四半期を再確認して更新。
  * RI-77（AI 部分配布・出荷価値・beat→setup・インフラ単価）後に再探索して更新。
  * RI-134（AI前提ワークフロー Rework 式）後に missed_adjustable seed を再探索して更新。
+ * RI-240（巨大PR後日談）後に継続不能 seed を再探索して更新。
  */
 import type { DifficultyId, QuarterOutcome } from './types';
 
@@ -54,7 +55,7 @@ export const E2E_TERMINAL_SHUTDOWN: TerminalQuarterSeed = {
  * 途中の missed_adjustable は先頭の目標修正で継続した先。
  */
 export const E2E_TERMINAL_MISSED_CRISIS: TerminalQuarterSeed = {
-  seed: 'ri77c-h-12',
+  seed: 'ri77c-h-123',
   difficulty: 'hard',
   outcome: 'missed_crisis',
   quarterNumber: 3,
@@ -65,7 +66,7 @@ export const E2E_TERMINAL_MISSED_CRISIS: TerminalQuarterSeed = {
  * 途中の missed_adjustable は先頭の目標修正で継続した先。
  */
 export const E2E_TERMINAL_REORG_REQUIRED: TerminalQuarterSeed = {
-  seed: 'ri77c-h-155',
+  seed: 'ri77c-h-4',
   difficulty: 'hard',
   outcome: 'reorg_required',
   quarterNumber: 3,

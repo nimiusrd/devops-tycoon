@@ -1,0 +1,117 @@
+{
+  "generatedBy": "npx tsx scripts/ri293-build-history-presentation-comparison.mts",
+  "isolation": {
+    "productionSim": false,
+    "productionUi": false,
+    "productionSave": false,
+    "productionRuleset": false
+  },
+  "rules": {
+    "seed": "g1",
+    "difficulty": "normal",
+    "trials": [],
+    "unlockEvolution": true,
+    "advance": "tests/unit/helpers/runFlow.ts advance",
+    "density": ["compact", "detailed"],
+    "statusLabelPolicies": ["code", "short", "explanatory"],
+    "preferredPolicies": ["start-only", "terminal-unlocked"],
+    "registerSources": ["result", "replay-list"]
+  },
+  "comparison": {
+    "seed": "g1",
+    "density": {
+      "compact": {
+        "lineCount": 3,
+        "charCount": 120,
+        "omits": [
+          "cardLevels",
+          "cardStatus",
+          "relicDetails",
+          "rosterTraits",
+          "rulesetFingerprint",
+          "startPreferred"
+        ],
+        "outcomeLabel": "Senior Sacrifice 型"
+      },
+      "detailed": {
+        "lineCount": 14,
+        "charCount": 389,
+        "omits": [],
+        "outcomeLabel": "Senior Sacrifice 型"
+      },
+      "sameIdentity": true
+    },
+    "statusLabels": {
+      "code": {
+        "current": "current",
+        "changed": "changed",
+        "retired": "retired",
+        "unknown": "unknown",
+        "present": "present"
+      },
+      "short": {
+        "current": "現行",
+        "changed": "定義変更",
+        "retired": "廃止",
+        "unknown": "不明",
+        "present": "あり"
+      },
+      "explanatory": {
+        "current": "記録時の定義と現行カタログが一致",
+        "changed": "記録時と現行で名前・効果などが違う",
+        "retired": "現行カタログに無い（廃止または未収録）",
+        "unknown": "記録時定義が無く、一致も変更も言えない",
+        "present": "現行カタログに進化ノードがある"
+      }
+    },
+    "preferred": {
+      "startOnly": {
+        "policy": "start-only",
+        "preferredCardIds": [],
+        "excluded": {
+          "retiredOrUnknown": [],
+          "locked": [],
+          "overCap": []
+        },
+        "looksLikeLending": false
+      },
+      "terminalUnlocked": {
+        "policy": "terminal-unlocked",
+        "preferredCardIds": ["ai-guideline", "docs"],
+        "excluded": {
+          "retiredOrUnknown": [],
+          "locked": [],
+          "overCap": ["feature-flags", "pr-size-limit", "static-analysis"]
+        },
+        "looksLikeLending": true
+      }
+    },
+    "register": {
+      "result": {
+        "source": "result",
+        "headline": "この会社ビルドに名前を付けて残す",
+        "namePlaceholder": "レビュー重視",
+        "canRenameExisting": true,
+        "showsLiveTerminal": true,
+        "notCarriedNote": "開始時は deck・cardLevels・relics・evolution・roster・budget を引き継ぎません（貸与しません）。",
+        "historyVsReplayNote": "履歴はリプレイ10件上限と別に最大20件。元リプレイが消えても要約は残り、壊れた参照は外します。"
+      },
+      "replayList": {
+        "source": "replay-list",
+        "headline": "リプレイから会社ビルドを残す",
+        "namePlaceholder": "レビュー重視",
+        "canRenameExisting": true,
+        "showsLiveTerminal": false,
+        "notCarriedNote": "開始時は deck・cardLevels・relics・evolution・roster・budget を引き継ぎません（貸与しません）。",
+        "historyVsReplayNote": "履歴はリプレイ10件上限と別に最大20件。元リプレイが消えても要約は残り、壊れた参照は外します。"
+      }
+    },
+    "decision": {
+      "density": "compact",
+      "statusLabelList": "short",
+      "statusLabelDetail": "explanatory",
+      "preferred": "start-only",
+      "reason": "一覧は compact+short で識別（勝敗・施策集合）を保ち、詳細だけ explanatory と強化レベルを出す。終端デッキを研修方針へ写すと貸与に見えるため start-only を維持する。登録入口はリザルト／一覧とも同じ addBuildHistory 契約で、本番UI接続は保留。"
+    }
+  }
+}

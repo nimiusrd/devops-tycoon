@@ -8,6 +8,7 @@ import {
   compareCardUpgradeBranches,
   composedEffects,
   createCardUpgradeBranchPrototype as create,
+  splitCardUpgradeResults,
   normalizeLegacyCard,
   resolveCardProfile,
   summarizeCardUpgradeBranch,
@@ -196,6 +197,31 @@ describe('RI-182 カード強化の分岐', () => {
       samePrimaryMetric: 'shipped',
       metrics: ['shipped', 'targetShipped', 'focusSpent', 'opsBurden'],
     });
+  });
+
+  it('既定以外のseedでも入力結果に含まれるseedを順に集計する', () => {
+    const onlyFour = splitCardUpgradeResults(compareCardUpgradeBranches([4]));
+    expect(onlyFour.winnerBySeedMix).toEqual([
+      { seed: 4, mix: 'routine', winner: 'cheap' },
+      { seed: 4, mix: 'complex', winner: 'specialist' },
+    ]);
+    expect(onlyFour.cheapBeatsSpecialist).toEqual([{ seed: 4, mix: 'routine' }]);
+    expect(onlyFour.specialistBeatsCheap).toEqual([{ seed: 4, mix: 'complex' }]);
+
+    const extended = splitCardUpgradeResults(compareCardUpgradeBranches([1, 2, 3, 4]));
+    expect(extended.winnerBySeedMix.map((row) => row.seed)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+    expect(extended.cheapBeatsSpecialist).toEqual([
+      { seed: 1, mix: 'routine' },
+      { seed: 2, mix: 'routine' },
+      { seed: 3, mix: 'routine' },
+      { seed: 4, mix: 'routine' },
+    ]);
+    expect(extended.specialistBeatsCheap).toEqual([
+      { seed: 1, mix: 'complex' },
+      { seed: 2, mix: 'complex' },
+      { seed: 3, mix: 'complex' },
+      { seed: 4, mix: 'complex' },
+    ]);
   });
 
   it('全入力の再生と毎入力JSON保存再開が一致し、元状態を変えない', () => {

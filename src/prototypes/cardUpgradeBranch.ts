@@ -425,11 +425,22 @@ export function compareCardUpgradeBranches(
   );
 }
 
+function uniqueSeedsInOrder(results: readonly CardUpgradeRow[]): number[] {
+  const seeds: number[] = [];
+  const seen = new Set<number>();
+  for (const row of results) {
+    if (seen.has(row.seed)) continue;
+    seen.add(row.seed);
+    seeds.push(row.seed);
+  }
+  return seeds;
+}
+
 export function splitCardUpgradeResults(results: readonly CardUpgradeRow[]) {
   const winnerBySeedMix: { seed: number; mix: WorkMix; winner: BranchId | 'tie' }[] = [];
   const cheapBeatsSpecialist: { seed: number; mix: WorkMix }[] = [];
   const specialistBeatsCheap: { seed: number; mix: WorkMix }[] = [];
-  for (const seed of CARD_UPGRADE_BRANCH_COMPARISON.seeds) {
+  for (const seed of uniqueSeedsInOrder(results)) {
     for (const mix of CARD_UPGRADE_BRANCH_COMPARISON.mixes) {
       const shipped = (strategy: UpgradePath) =>
         results.find((row) => row.seed === seed && row.mix === mix && row.strategy === strategy)!

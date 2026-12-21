@@ -1,0 +1,651 @@
+{
+  "conditions": {
+    "seed": 1,
+    "horizon": 6,
+    "focus": 2,
+    "inflowPerTick": 4,
+    "firstCard": "test",
+    "secondCard": "ai",
+    "costPerCard": 1,
+    "boards": ["routine", "incident", "complex"],
+    "choices": ["stop", "pay"],
+    "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+    "previewByBoard": {
+      "routine": "2枚目で発動中。定型を1件自動処理",
+      "incident": "2枚目で成立。この仕事では自動処理なし",
+      "complex": "2枚目で成立。この仕事では自動処理なし"
+    },
+    "fixedStrategy": true,
+    "humanPlaytest": false
+  },
+  "results": [
+    {
+      "board": "routine",
+      "seed": 1,
+      "choice": "stop",
+      "secondCardAddsCoefficient": true,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で発動中。定型を1件自動処理",
+      "statusAfterChoice": "未成立。テストとAIを各集中力1で発動",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "routine",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": false,
+        "routineCleared": 12,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "focusSpent": 1,
+        "netValue": 11
+      }
+    },
+    {
+      "board": "routine",
+      "seed": 1,
+      "choice": "pay",
+      "secondCardAddsCoefficient": true,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で発動中。定型を1件自動処理",
+      "statusAfterChoice": "発動中。定型を1件自動処理",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "routine",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "activate",
+          "id": "ai"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": true,
+        "routineCleared": 24,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 6,
+        "focusSpent": 2,
+        "netValue": 22
+      }
+    },
+    {
+      "board": "incident",
+      "seed": 1,
+      "choice": "stop",
+      "secondCardAddsCoefficient": true,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で成立。この仕事では自動処理なし",
+      "statusAfterChoice": "未成立。テストとAIを各集中力1で発動",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "incident",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": false,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 6,
+        "autoCleared": 0,
+        "focusSpent": 1,
+        "netValue": 5
+      }
+    },
+    {
+      "board": "incident",
+      "seed": 1,
+      "choice": "pay",
+      "secondCardAddsCoefficient": true,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で成立。この仕事では自動処理なし",
+      "statusAfterChoice": "成立。テストとAIは発動済み。この仕事では自動処理なし",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "incident",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "activate",
+          "id": "ai"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": true,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 6,
+        "autoCleared": 0,
+        "focusSpent": 2,
+        "netValue": 4
+      }
+    },
+    {
+      "board": "complex",
+      "seed": 1,
+      "choice": "stop",
+      "secondCardAddsCoefficient": true,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で成立。この仕事では自動処理なし",
+      "statusAfterChoice": "未成立。テストとAIを各集中力1で発動",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "complex",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": false,
+        "routineCleared": 0,
+        "complexCleared": 12,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "focusSpent": 1,
+        "netValue": 11
+      }
+    },
+    {
+      "board": "complex",
+      "seed": 1,
+      "choice": "pay",
+      "secondCardAddsCoefficient": true,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で成立。この仕事では自動処理なし",
+      "statusAfterChoice": "成立。テストとAIは発動済み。この仕事では自動処理なし",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "complex",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "activate",
+          "id": "ai"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": true,
+        "routineCleared": 0,
+        "complexCleared": 18,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "focusSpent": 2,
+        "netValue": 16
+      }
+    }
+  ],
+  "counterfactual": [
+    {
+      "board": "routine",
+      "seed": 1,
+      "choice": "pay",
+      "secondCardAddsCoefficient": false,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で発動中。定型を1件自動処理",
+      "statusAfterChoice": "発動中。定型を1件自動処理",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "routine",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "activate",
+          "id": "ai"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": true,
+        "routineCleared": 18,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 6,
+        "focusSpent": 2,
+        "netValue": 16
+      }
+    },
+    {
+      "board": "incident",
+      "seed": 1,
+      "choice": "pay",
+      "secondCardAddsCoefficient": false,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で成立。この仕事では自動処理なし",
+      "statusAfterChoice": "成立。テストとAIは発動済み。この仕事では自動処理なし",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "incident",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "activate",
+          "id": "ai"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": true,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 6,
+        "autoCleared": 0,
+        "focusSpent": 2,
+        "netValue": 4
+      }
+    },
+    {
+      "board": "complex",
+      "seed": 1,
+      "choice": "pay",
+      "secondCardAddsCoefficient": false,
+      "statusAtDecision": "未成立。テストとAIを各集中力1で発動",
+      "previewAtDecision": "2枚目で成立。この仕事では自動処理なし",
+      "statusAfterChoice": "成立。テストとAIは発動済み。この仕事では自動処理なし",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 6,
+        "board": "complex",
+        "focus": 2,
+        "focusSpent": 0,
+        "ownedTest": true,
+        "ownedAi": true,
+        "test": false,
+        "ai": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "incidentQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate",
+          "id": "test"
+        },
+        {
+          "type": "activate",
+          "id": "ai"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "test": true,
+        "ai": true,
+        "routineCleared": 0,
+        "complexCleared": 12,
+        "incidentCleared": 0,
+        "autoCleared": 0,
+        "focusSpent": 2,
+        "netValue": 10
+      }
+    }
+  ],
+  "split": {
+    "payBeatsStop": ["routine", "complex"],
+    "stopBeatsPay": ["incident"],
+    "counterfactualPayBeatsStop": ["routine"],
+    "counterfactualStopBeatsPay": ["incident", "complex"],
+    "gains": {
+      "routine": {
+        "net": 11,
+        "cleared": 12,
+        "auto": 6,
+        "coefficient": 6
+      },
+      "incident": {
+        "net": -1,
+        "cleared": 0,
+        "auto": 0,
+        "coefficient": 0
+      },
+      "complex": {
+        "net": 5,
+        "cleared": 6,
+        "auto": 0,
+        "coefficient": 6
+      }
+    }
+  }
+}

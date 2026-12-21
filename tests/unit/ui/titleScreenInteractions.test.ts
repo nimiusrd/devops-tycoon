@@ -650,6 +650,18 @@ describe('TitleScreen のラン開始条件', () => {
   });
 });
 
+describe('TitleScreen の次方針提案', () => {
+  it('履歴がなくても案内を出し、開始操作は残す', () => {
+    const onStart = vi.fn();
+    const screen = mountTitle({ onStart, onStartDaily: vi.fn() });
+    expect(content(screen.find('next-build-advice-status'))).toContain('一般的な試用候補');
+    expect(content(screen.find('next-build-advice-summary')).length).toBeGreaterThan(0);
+    expect(content(screen.find('next-build-advice-ignore'))).toContain('無視して');
+    screen.click('start-run');
+    expect(onStart).toHaveBeenCalled();
+  });
+});
+
 describe('TitleScreen の途中セーブ共有', () => {
   it.each([
     ['成功', '{"save":1}', true, '途中セーブをファイルに保存しました。'],

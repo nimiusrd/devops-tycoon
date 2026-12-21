@@ -13,6 +13,8 @@ import { ACHIEVEMENT_LABEL, getDailyRecord, utcDateStr, type MetaState } from '.
 import { PERSISTENCE_BACKUP_RESTORED_MESSAGE } from '../state/persistenceBackup';
 import { loadStartRecipe, serializeStartRecipe } from '../state/startRecipe';
 import { HYPOTHESIS_NOTE_MAX_LENGTH, hypothesisTextLength } from '../state/hypothesisNote';
+import { presentNextBuildAdvice } from '../prototypes/nextBuildAdvice';
+import type { ReplayBlob } from '../state/replay';
 import type { RunSaveCompatibilityIssue, RunSaveSummary } from '../state/runPersistence';
 import type { ResumeRisk } from '../state/resumeRisk';
 import type { DifficultyId } from '../sim/run/types';
@@ -149,6 +151,8 @@ export interface TitleScreenProps {
   hypothesisUnrecorded?: boolean;
   /** 仮説の保存を待っている開始。続きから・取り込み・リプレイを止める。 */
   runLaunchPending?: boolean;
+  /** 端末内の決着リプレイ。未指定なら履歴0件として提案する（RI-296）。 */
+  replays?: readonly ReplayBlob[];
 }
 
 export function TitleScreen({
@@ -177,6 +181,7 @@ export function TitleScreen({
   hypothesisSaveFailed = false,
   hypothesisUnrecorded = false,
   runLaunchPending = false,
+  replays = [],
 }: TitleScreenProps) {
   const firstUnlocked = DIFFICULTY_ORDER.find((d) => meta.unlockedDifficulties.includes(d));
   const [difficulty, setDifficulty] = useState<DifficultyId>(firstUnlocked ?? 'normal');
@@ -211,6 +216,7 @@ export function TitleScreen({
   const dailyRecord = getDailyRecord(meta, today);
   const selectedDifficulty = DIFFICULTY_DEFS[difficulty];
   const scoreMultiplier = trials.reduce((m, id) => m * (getTrial(id)?.scoreMul ?? 1), 1);
+  const nextBuildAdvice = presentNextBuildAdvice(replays, meta);
 
   const toggleTrial = (id: string) =>
     setTrials((cur) => (cur.includes(id) ? cur.filter((t) => t !== id) : [...cur, id]));
@@ -651,6 +657,54 @@ export function TitleScreen({
                     </button>
                   );
                 })}
+              </div>
+            </section>
+
+            <section
+              className="title-section title-recipe-section"
+              data-testid="next-build-advice"
+              aria-labelledby="next-build-advice-title"
+            >
+              <div className="title-section-copy">
+                <p>
+                  <b id="next-build-advice-title">{nextBuildAdvice.headline}</b>
+                  <small>端末内の決着記録だけを見ます。開始条件・seed・候補は変えません</small>
+                </p>
+              </div>
+              <div className="title-recipe-body">
+                <p className="title-recipe-status" data-testid="next-build-advice-status">
+                  {nextBuildAdvice.statusLabel}
+                </p>
+                {nextBuildAdvice.suggestionLabel ? (
+                  <p data-testid="next-build-advice-suggestion">
+                    <b>{nextBuildAdvice.suggestionLabel}</b>
+                  </p>
+                ) : null}
+                <p className="title-recipe-status" data-testid="next-build-advice-summary">
+                  {nextBuildAdvice.summary}
+                </p>
+                {nextBuildAdvice.decision ? (
+                  <p className="title-recipe-status" data-testid="next-build-advice-decision">
+                    選ぶ判断: {nextBuildAdvice.decision}
+                  </p>
+                ) : null}
+                {nextBuildAdvice.tradeoff ? (
+                  <p className="title-recipe-status" data-testid="next-build-advice-tradeoff">
+                    代償: {nextBuildAdvice.tradeoff}
+                  </p>
+                ) : null}
+                {nextBuildAdvice.unlockNotes.map((note) => (
+                  <p
+                    key={note}
+                    className="title-recipe-status"
+                    data-testid="next-build-advice-unlock"
+                  >
+                    {note}
+                  </p>
+                ))}
+                <p className="title-recipe-status" data-testid="next-build-advice-ignore">
+                  {nextBuildAdvice.ignoreHint}
+                </p>
               </div>
             </section>
 

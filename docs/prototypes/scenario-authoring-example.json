@@ -3,8 +3,8 @@
   "schemaVersion": 1,
   "ruleset": {
     "prototype": "ri273-scenario-authoring-v1",
-    "balanceVersion": 8,
-    "balanceFingerprint": "32621d87c3b68dfcc770569634055ce83aa505b694fe97caa3c512e2eb1ab11f"
+    "balanceVersion": 9,
+    "balanceFingerprint": "498165f2dfd7e596e5b63d9696ad4671c22ddb5f7a63289b3636c3a9a725bb37"
   },
   "base": { "seed": "RI-273:1", "difficulty": "normal", "scenario": "default" },
   "initialOrg": { "testCoverage": 55, "documentation": 50 },

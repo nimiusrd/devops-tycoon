@@ -4973,6 +4973,9 @@ html:has(.title-screen.title-command) .title-screen.title-command {
   gap: 10px;
   min-width: 0;
 }
+.title-recipe-body > p {
+  margin: 0;
+}
 .title-recipe-text:disabled {
   cursor: not-allowed;
 }

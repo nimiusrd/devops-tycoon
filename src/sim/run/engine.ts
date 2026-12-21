@@ -24,6 +24,17 @@ import { getLever } from '../../data/levers';
 import { DEPARTMENT_DEFS } from '../../data/departments';
 import { getDifficulty, getTrial } from '../../data/difficulties';
 import { EVENT_DEFS, RECRUIT_SKIP_MORALE, effectiveKind, getEvent } from '../../data/events';
+import {
+  GIANT_PR_EVENT_ID,
+  createGiantPrFollowUpReservation,
+  followUpEventIdForChoice,
+  isFollowUpEventId,
+  isGiantPrFollowUpDue,
+  isGiantPrOriginChoice,
+  parseGiantPrFollowUpState,
+  type GiantPrFollowUpState,
+} from '../../data/eventFollowUp';
+import type { EventDef } from '../../data/events';
 import { getEvolutionNode } from '../../data/evolution';
 import { RELIC_DEFS, getRelic } from '../../data/relics';
 import { applyAction } from '../actions';
@@ -393,6 +404,10 @@ export class RunEngine {
   private pendingShopHandIndices: number[] = [];
   /** 提示中のビート（beat フェーズのみ）。 */
   private beat: BeatState | null = null;
+  /** 巨大PRの初回選択と後日談予約。未経験は null。 */
+  private giantPrFollowUp: GiantPrFollowUpState | null = null;
+  /** 後日談が繰り延べた通常イベント ID。 */
+  private deferredBeatEventId: string | null = null;
 
   private currentSprintId: string | null = null;
   private sprint: SprintState | null = null;
@@ -569,6 +584,8 @@ export class RunEngine {
     this.pendingSprintModifiers = {};
     this.pendingShopHandIndices = [];
     this.beat = null;
+    this.giantPrFollowUp = null;
+    this.deferredBeatEventId = null;
     this.currentSprintId = null;
     this.sprint = null;
     this.sprintTick = 0;
@@ -1316,6 +1333,18 @@ export class RunEngine {
 
     const nextIndex = this.sprintIndexInQuarter + 1;
     const isBossNext = nextIndex >= this.sprintsPerQuarter;
+
+    // 前ビートで後日談に譲った通常イベントは、次の既存ビートで先に出す。抽選はやり直さない。
+    if (this.deferredBeatEventId) {
+      const deferredId = this.deferredBeatEventId;
+      this.deferredBeatEventId = null;
+      const deferred = getEvent(deferredId);
+      if (deferred && this.canPresentDeferredBeat(deferred, isBossNext)) {
+        this.presentBeat(deferred, deferred.id === 'shop-offer' ? this.buildShop() : null);
+        return;
+      }
+    }
+
     const rng = createRng(`${this.seed}:beat:q${this.quarterNumber}:s${nextIndex}`);
 
     // 最終ビート（ボス直前）は高負荷案件（elite）を提示しない。
@@ -1365,8 +1394,45 @@ export class RunEngine {
       this.setPhase('setup');
       return;
     }
+    // 期限到達の後日談は通常イベント1件に優先し、抽選した通常イベントは次の既存ビートへ繰り延べる。
+    if (isGiantPrFollowUpDue(this.giantPrFollowUp, this.sprintsPlayed)) {
+      this.deferredBeatEventId = def.id;
+      const followUp = getEvent(followUpEventIdForChoice(this.giantPrFollowUp!.originChoice));
+      if (followUp) {
+        this.presentBeat(followUp, null);
+        return;
+      }
+    }
+    this.presentBeat(def, def.id === 'shop-offer' ? shopPreview : null);
+  }
+
+  /** 繰延した通常イベントを、今のビート制約でまだ出せるか。 */
+  private canPresentDeferredBeat(def: EventDef, isBossNext: boolean): boolean {
+    if (isBossNext && def.choices.some((choice) => choice.leadsTo === 'sprint-elite')) return false;
+    const canHireNow = canRecruit(this.roster) && this.budget >= RECRUIT_COST;
+    if (
+      !canHireNow &&
+      def.choices.some((choice) => choice.leadsTo === 'recruit' || choice.outcome.grantRecruit)
+    ) {
+      return false;
+    }
     if (def.id === 'shop-offer') {
-      this.shop = shopPreview;
+      const shopPreview = this.buildShop();
+      if (
+        !hasPurchasableShopItem(
+          { budget: this.budget, roster: this.roster, relics: this.relics },
+          shopPreview,
+        )
+      ) {
+        return false;
+      }
+    }
+    return eventEligible(def, eventSignals(this.org));
+  }
+
+  private presentBeat(def: EventDef, shopPreview: ShopOffer | null): void {
+    if (def.id === 'shop-offer') {
+      this.shop = shopPreview ?? this.buildShop();
     } else {
       this.shop = null;
     }
@@ -1388,6 +1454,7 @@ export class RunEngine {
     if (!choice) return;
 
     const res = applyEventOutcome(choice.outcome, this.org, foldPassives(this.relics));
+    this.rememberGiantPrChoice(def.id, idx);
     this.budget = Math.max(0, this.budget + res.budgetDelta);
     if (res.grantRelic) this.grantRelic(res.grantRelic);
     if (res.grantCard) this.addCard(res.grantCard, 1);
@@ -1471,6 +1538,28 @@ export class RunEngine {
     // RI-77: スプリント直行せず編成へ戻し、AI 配布・配置を毎スプリント前に問い直す。
     // 遷移表の `beat.RESOLVE → setup` に合わせる（shop/rest/recruit 後と同じ入口）。
     this.setPhase('setup');
+  }
+
+  /**
+   * 巨大PRの初回有効選択だけを予約し、後日談は解決時に一度だけ消費する。
+   * 提示しただけ、無効選択、再来の巨大PRでは記憶を上書きしない。
+   */
+  private rememberGiantPrChoice(eventId: string, choiceIndex: number): void {
+    if (
+      eventId === GIANT_PR_EVENT_ID &&
+      !this.giantPrFollowUp &&
+      isGiantPrOriginChoice(choiceIndex)
+    ) {
+      this.giantPrFollowUp = createGiantPrFollowUpReservation(choiceIndex, this.sprintsPlayed);
+      return;
+    }
+    if (
+      isFollowUpEventId(eventId) &&
+      this.giantPrFollowUp &&
+      this.giantPrFollowUp.resolvedAfter === null
+    ) {
+      this.giantPrFollowUp = { ...this.giantPrFollowUp, resolvedAfter: this.sprintsPlayed };
+    }
   }
 
   /** ステークホルダー信頼を増減する（安全側の代償等）。 */
@@ -2390,6 +2479,8 @@ export class RunEngine {
       sprintsPerQuarter: this.sprintsPerQuarter,
       sprintIndexInQuarter: this.sprintIndexInQuarter,
       beat: this.beat ? { ...this.beat } : null,
+      giantPrFollowUp: this.giantPrFollowUp ? { ...this.giantPrFollowUp } : null,
+      deferredBeatEventId: this.deferredBeatEventId,
       pendingSprintKind: this.pendingSprintKind,
       currentSprintKind: this.currentSprintKind,
       pendingSprintModifiers: { ...this.pendingSprintModifiers },
@@ -2544,6 +2635,12 @@ export class RunEngine {
     this.sprintsPerQuarter = cloned.sprintsPerQuarter;
     this.sprintIndexInQuarter = cloned.sprintIndexInQuarter;
     this.beat = cloned.beat;
+    this.giantPrFollowUp = parseGiantPrFollowUpState(cloned.giantPrFollowUp);
+    this.deferredBeatEventId =
+      typeof cloned.deferredBeatEventId === 'string' &&
+      EVENT_DEFS.some((event) => event.id === cloned.deferredBeatEventId)
+        ? cloned.deferredBeatEventId
+        : null;
     this.pendingSprintKind = cloned.pendingSprintKind;
     this.currentSprintKind = cloned.currentSprintKind;
     this.pendingSprintModifiers = { ...cloned.pendingSprintModifiers };
@@ -2855,6 +2952,8 @@ export class RunEngine {
       sprintsPerQuarter: this.sprintsPerQuarter,
       sprintIndexInQuarter: this.sprintIndexInQuarter,
       beat: this.beat ? { ...this.beat } : null,
+      giantPrFollowUp: this.giantPrFollowUp ? { ...this.giantPrFollowUp } : null,
+      deferredBeatEventId: this.deferredBeatEventId,
       pendingSprintKind: this.pendingSprintKind,
       currentSprintKind: this.currentSprintKind,
       pendingSprintModifiers: { ...this.pendingSprintModifiers },

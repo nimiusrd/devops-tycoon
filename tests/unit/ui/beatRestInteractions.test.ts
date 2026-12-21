@@ -184,6 +184,22 @@ describe('BeatScreen のイベント選択', () => {
     screen.click('beat-choice-1');
     expect(onResolve).toHaveBeenCalledExactlyOnceWith(1);
   });
+
+  it('巨大PRの選択前は後日の費用だけを予告し、相談の見返りは出さない', () => {
+    const onResolve = vi.fn();
+    const state = makeState({
+      beat: { eventId: 'giant-pr', kind: 'decision' },
+      giantPrFollowUp: null,
+    });
+    const screen = mountScreen(() => BeatScreen({ state, onResolve }));
+    expect(content(screen.find('giant-pr-follow-up-note'))).toContain('数スプリント後の相談');
+    expect(content(screen.find('giant-pr-follow-up-hint-0'))).toContain('予算を使う');
+    expect(content(screen.find('giant-pr-follow-up-hint-0'))).not.toContain('品質 +6');
+    expect(content(screen.find('giant-pr-follow-up-hint-1'))).toContain('シニア体力を使う');
+    expect(content(screen.find('beat-choice-0'))).toContain(
+      '一気にレビューを片付けるが消耗が激しい',
+    );
+  });
 });
 
 describe('即採用イベントの予算枯渇', () => {

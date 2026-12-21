@@ -18,6 +18,11 @@ export interface InvestigationRules {
   priorConfigurationPercent: number;
   /** null は調査中の中断を拒否する。数値は中断で追加する集中力。 */
   interruptFocus: number | null;
+  /**
+   * 調査1tick後に一度だけ置き換える事前確率。無い/nullなら更新しない。
+   * 原因の再抽選や既知原因の公開には使わない。
+   */
+  midInvestigationPriorPercent?: number | null;
 }
 
 export const baselineInvestigationRules: InvestigationRules = {
@@ -48,6 +53,8 @@ export interface InvestigationState {
   inputs: InvestigationInput[];
   /** 無いときは初回と同じ規則。初回の比較JSONはこのフィールドを持たない。 */
   rules?: InvestigationRules;
+  /** 調査途中の症状更新が済んだときだけ true。無い保存状態は未更新として再生する。 */
+  symptomUpdated?: boolean;
 }
 
 function rulesOf(state: InvestigationState): InvestigationRules {
@@ -109,6 +116,7 @@ export function viewInvestigation(state: InvestigationState) {
     lossPerTick: 4,
     unresolvedPenalty: rules.unresolvedPenalty,
     interruptAvailable: rules.interruptFocus !== null,
+    symptomUpdated: state.symptomUpdated === true,
     methods: (['configuration', 'code', 'rollback'] as const).map((method) => ({
       method,
       focus: 1,
@@ -175,6 +183,20 @@ export function applyInvestigationInput(
               next.shippedValue -= rules.rollbackLostValue;
               next.lostValue += rules.rollbackLostValue;
             }
+          }
+        } else if (
+          next.phase === 'investigating' &&
+          next.workLeft === 1 &&
+          next.symptomUpdated !== true
+        ) {
+          const mid = rules.midInvestigationPriorPercent;
+          if (typeof mid === 'number') {
+            next.rules = {
+              ...baselineInvestigationRules,
+              ...rules,
+              priorConfigurationPercent: mid,
+            };
+            next.symptomUpdated = true;
           }
         }
       }
@@ -357,6 +379,103 @@ export function weighCauseOutcomes(
   priorConfigurationPercent: number,
 ): number {
   return priorConfigurationPercent * configuration + (100 - priorConfigurationPercent) * code;
+}
+
+export type MidSymptomStrategy =
+  'investigate' | 'rollback' | 'interrupt-likely' | 'interrupt-rollback';
+
+export interface MidSymptomRow {
+  updatedPriorConfigurationPercent: number;
+  horizon: number;
+  seed: number;
+  strategy: MidSymptomStrategy;
+  initial: InvestigationState;
+  inputs: InvestigationInput[];
+  result: ReturnType<typeof summarizeInvestigation>;
+}
+
+const midSymptomLevels = [50, 57, 76, 77];
+const midSymptomStrategies: MidSymptomStrategy[] = [
+  'investigate',
+  'rollback',
+  'interrupt-likely',
+  'interrupt-rollback',
+];
+
+function midSymptomRules(updatedPriorConfigurationPercent: number): InvestigationRules {
+  return {
+    ...baselineInvestigationRules,
+    interruptFocus: 0,
+    midInvestigationPriorPercent: updatedPriorConfigurationPercent,
+  };
+}
+
+function playMidSymptom(
+  seed: number,
+  horizon: number,
+  strategy: MidSymptomStrategy,
+  updatedPriorConfigurationPercent: number,
+): { initial: InvestigationState; state: InvestigationState } {
+  const initial = createInvestigationPrototype(
+    seed,
+    horizon,
+    midSymptomRules(updatedPriorConfigurationPercent),
+  );
+  let state = initial;
+  const play = (input: InvestigationInput) => {
+    state = applyInvestigationInput(state, input);
+  };
+  if (strategy === 'investigate') play({ type: 'investigate' });
+  else if (strategy === 'rollback') play({ type: 'recover', method: 'rollback' });
+  else {
+    play({ type: 'investigate' });
+    play({ type: 'tick' });
+    play({ type: 'interrupt' });
+    play({
+      type: 'recover',
+      method:
+        strategy === 'interrupt-rollback'
+          ? 'rollback'
+          : investigationGuessMethod(viewInvestigation(state).priorConfigurationPercent),
+    });
+  }
+  while (state.tick < state.horizon) {
+    if (strategy === 'investigate' && state.phase === 'active' && state.knownCause !== null) {
+      play({ type: 'recover', method: state.knownCause });
+    }
+    play({ type: 'tick' });
+  }
+  return { initial, state };
+}
+
+/**
+ * 調査途中の症状更新後に中断する固定戦略。初回比較と一段ずつの感度は繰り返さない。
+ * 決め打ちは更新後の表示事前確率だけを見て、隠れた原因は使わない。
+ */
+export function compareInvestigationMidSymptoms(): MidSymptomRow[] {
+  return midSymptomLevels.flatMap((updatedPriorConfigurationPercent) =>
+    [2, 8].flatMap((horizon) =>
+      [0, 1].flatMap((seed) =>
+        midSymptomStrategies.map((strategy) => {
+          const { initial, state } = playMidSymptom(
+            seed,
+            horizon,
+            strategy,
+            updatedPriorConfigurationPercent,
+          );
+          return {
+            updatedPriorConfigurationPercent,
+            horizon,
+            seed,
+            strategy,
+            initial,
+            inputs: state.inputs,
+            result: summarizeInvestigation(state),
+          };
+        }),
+      ),
+    ),
+  );
 }
 
 export function rankInvestigationChoice(scores: {

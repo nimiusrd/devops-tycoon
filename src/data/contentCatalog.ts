@@ -25,6 +25,7 @@ import {
   TRIAL_DEFS,
 } from './difficulties';
 import { EVOLUTION_NODES } from './evolution';
+import { FOLLOW_UP_EVENT_DEFS } from './eventFollowUp';
 import { EVENT_DEFS, effectiveKind, type EventDef, type EventOutcome } from './events';
 import {
   GOAL_ADJUSTMENT_DEFS,
@@ -56,6 +57,8 @@ export interface ContentCatalog {
   rarityWeights: Readonly<Record<string, number>>;
   cards: readonly ContentCatalogEntry[];
   events: readonly ContentCatalogEntry[];
+  /** 通常抽選に出ない後日談。結果へ影響する効果だけを射影する。 */
+  eventFollowUps: readonly ContentCatalogEntry[];
   difficulties: readonly ContentCatalogEntry[];
   trials: readonly ContentCatalogEntry[];
   bosses: readonly ContentCatalogEntry[];
@@ -366,6 +369,7 @@ export const CONTENT_CATALOG: ContentCatalog = {
     base: omitIdentity(definition.base, IDENTITY_CARD_EFFECTS),
   })),
   events: ordered(EVENT_DEFS, projectEvent),
+  eventFollowUps: ordered(FOLLOW_UP_EVENT_DEFS, projectEvent),
   difficulties: orderedById(difficultyDefinitions, (definition) => ({
     org: definedObject(definition.org),
     taskCountMul: definition.taskCountMul,
@@ -472,6 +476,7 @@ export function validateContentCatalog(
   const lists: ReadonlyArray<readonly [string, readonly ContentCatalogEntry[]]> = [
     ['cards', catalog.cards],
     ['events', catalog.events],
+    ['eventFollowUps', catalog.eventFollowUps],
     ['difficulties', catalog.difficulties],
     ['trials', catalog.trials],
     ['bosses', catalog.bosses],

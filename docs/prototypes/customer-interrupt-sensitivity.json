@@ -1,0 +1,2471 @@
+{
+  "seed": "RI-246",
+  "metric": "processed-value-minus-trust-cost",
+  "humanPlay": false,
+  "adaptive": false,
+  "baseline": {
+    "interruptValue": 3,
+    "bonus": 14
+  },
+  "fixed": {
+    "capacity": 4,
+    "plannedTotal": 6,
+    "plannedValue": 5,
+    "interruptTotal": 4,
+    "trustCost": 6,
+    "workTicks": {
+      "slack": 3,
+      "cramped": 2
+    }
+  },
+  "results": [
+    {
+      "factor": "interruptValue",
+      "level": 0,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 0,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 0,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 0,
+            "score": 44,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 0, 20, 44],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38, 38],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 6,
+        "acceptScore": 44,
+        "declineScore": 38,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 0,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 0,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 0,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 20,
+            "trust": 0,
+            "score": 20,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 0, 20],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "decline",
+        "scoreGap": -18,
+        "acceptScore": 20,
+        "declineScore": 38,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 2,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 2,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 2,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 52,
+            "trust": 0,
+            "score": 52,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 8, 28, 52],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38, 38],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 14,
+        "acceptScore": 52,
+        "declineScore": 38,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 2,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 2,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 2,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 28,
+            "trust": 0,
+            "score": 28,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 8, 28],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "decline",
+        "scoreGap": -10,
+        "acceptScore": 28,
+        "declineScore": 38,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 3,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 56,
+            "trust": 0,
+            "score": 56,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 12, 32, 56],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38, 38],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 18,
+        "acceptScore": 56,
+        "declineScore": 38,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 3,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 32,
+            "trust": 0,
+            "score": 32,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 12, 32],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "decline",
+        "scoreGap": -6,
+        "acceptScore": 32,
+        "declineScore": 38,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 4,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 4,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 4,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 60,
+            "trust": 0,
+            "score": 60,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 16, 36, 60],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38, 38],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 22,
+        "acceptScore": 60,
+        "declineScore": 38,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 4,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 4,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 4,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 36,
+            "trust": 0,
+            "score": 36,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 16, 36],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "decline",
+        "scoreGap": -2,
+        "acceptScore": 36,
+        "declineScore": 38,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 5,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 5,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 5,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 64,
+            "trust": 0,
+            "score": 64,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 20, 40, 64],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38, 38],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 26,
+        "acceptScore": 64,
+        "declineScore": 38,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 5,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 5,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 5,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 40,
+            "trust": 0,
+            "score": 40,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 20, 40],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 2,
+        "acceptScore": 40,
+        "declineScore": 38,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 6,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 6,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 6,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 68,
+            "trust": 0,
+            "score": 68,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 24, 44, 68],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38, 38],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 30,
+        "acceptScore": 68,
+        "declineScore": 38,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "interruptValue",
+      "level": 6,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 6,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 6,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 0,
+            "score": 44,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 24, 44],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 6,
+        "acceptScore": 44,
+        "declineScore": 38,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 0,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 0
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 0,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 42,
+            "trust": 0,
+            "score": 42,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 12, 32, 42],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 30,
+            "trust": 6,
+            "score": 24,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 24, 24],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 18,
+        "acceptScore": 42,
+        "declineScore": 24,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 0,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 0
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 0,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 32,
+            "trust": 0,
+            "score": 32,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 12, 32],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 30,
+            "trust": 6,
+            "score": 24,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 24],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 8,
+        "acceptScore": 32,
+        "declineScore": 24,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 6,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 6
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 6,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 48,
+            "trust": 0,
+            "score": 48,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 12, 32, 48],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 36,
+            "trust": 6,
+            "score": 30,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 30, 30],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 18,
+        "acceptScore": 48,
+        "declineScore": 30,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 6,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 6
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 6,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 32,
+            "trust": 0,
+            "score": 32,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 12, 32],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 36,
+            "trust": 6,
+            "score": 30,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 30],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 2,
+        "acceptScore": 32,
+        "declineScore": 30,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 8,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 8
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 8,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 50,
+            "trust": 0,
+            "score": 50,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 12, 32, 50],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 38,
+            "trust": 6,
+            "score": 32,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 32, 32],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 18,
+        "acceptScore": 50,
+        "declineScore": 32,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 8,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 8
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 8,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 32,
+            "trust": 0,
+            "score": 32,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 12, 32],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 38,
+            "trust": 6,
+            "score": 32,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 32],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "tie",
+        "scoreGap": 0,
+        "acceptScore": 32,
+        "declineScore": 32,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 10,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 10
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 10,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 52,
+            "trust": 0,
+            "score": 52,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 12, 32, 52],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 40,
+            "trust": 6,
+            "score": 34,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 34, 34],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 18,
+        "acceptScore": 52,
+        "declineScore": 34,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 10,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 10
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 10,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 32,
+            "trust": 0,
+            "score": 32,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 12, 32],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 40,
+            "trust": 6,
+            "score": 34,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 34],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "decline",
+        "scoreGap": -2,
+        "acceptScore": 32,
+        "declineScore": 34,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 14,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 56,
+            "trust": 0,
+            "score": 56,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 12, 32, 56],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38, 38],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 18,
+        "acceptScore": 56,
+        "declineScore": 38,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 14,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 14
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 14,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 32,
+            "trust": 0,
+            "score": 32,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 12, 32],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 44,
+            "trust": 6,
+            "score": 38,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 38],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "decline",
+        "scoreGap": -6,
+        "acceptScore": 32,
+        "declineScore": 38,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 18,
+      "board": "slack",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 18
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "slack",
+        "tick": 0,
+        "horizon": 4,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 18,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 60,
+            "trust": 0,
+            "score": 60,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 4,
+            "bonusPaid": true,
+            "accepted": true,
+            "path": [0, 12, 32, 60],
+            "cleared": [0, 4, 4, 2],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 48,
+            "trust": 6,
+            "score": 42,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 42, 42],
+            "cleared": [0, 4, 2, 0],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "accept",
+        "scoreGap": 18,
+        "acceptScore": 60,
+        "declineScore": 42,
+        "acceptBonusPaid": true,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 6,
+        "declinePlannedDone": 6
+      }
+    },
+    {
+      "factor": "bonus",
+      "level": 18,
+      "board": "cramped",
+      "coefficients": {
+        "interruptValue": 3,
+        "bonus": 18
+      },
+      "initial": {
+        "version": 1,
+        "seed": "RI-246",
+        "board": "cramped",
+        "tick": 0,
+        "horizon": 3,
+        "capacity": 4,
+        "plannedTotal": 6,
+        "plannedLeft": 6,
+        "plannedDone": 0,
+        "plannedValue": 5,
+        "interruptTotal": 4,
+        "interruptLeft": 4,
+        "interruptDone": 0,
+        "interruptValue": 3,
+        "bonus": 18,
+        "bonusPaid": false,
+        "trustCost": 6,
+        "trust": 0,
+        "accepted": null,
+        "value": 0,
+        "periods": [],
+        "inputs": []
+      },
+      "outcomes": [
+        {
+          "strategy": "accept",
+          "inputs": [
+            {
+              "type": "accept"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 32,
+            "trust": 0,
+            "score": 32,
+            "plannedDone": 4,
+            "plannedLeft": 2,
+            "interruptDone": 4,
+            "bonusPaid": false,
+            "accepted": true,
+            "path": [0, 12, 32],
+            "cleared": [0, 4, 4],
+            "lost": false
+          }
+        },
+        {
+          "strategy": "decline",
+          "inputs": [
+            {
+              "type": "decline"
+            },
+            {
+              "type": "work"
+            },
+            {
+              "type": "work"
+            }
+          ],
+          "result": {
+            "value": 48,
+            "trust": 6,
+            "score": 42,
+            "plannedDone": 6,
+            "plannedLeft": 0,
+            "interruptDone": 0,
+            "bonusPaid": true,
+            "accepted": false,
+            "path": [-6, 14, 42],
+            "cleared": [0, 4, 2],
+            "lost": false
+          }
+        }
+      ],
+      "comparison": {
+        "winner": "decline",
+        "scoreGap": -10,
+        "acceptScore": 32,
+        "declineScore": 42,
+        "acceptBonusPaid": false,
+        "declineBonusPaid": true,
+        "acceptPlannedDone": 4,
+        "declinePlannedDone": 6
+      }
+    }
+  ]
+}

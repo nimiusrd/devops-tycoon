@@ -1,0 +1,270 @@
+{
+  "conditions": {
+    "seed": "RI-254",
+    "requiredPerKind": 2,
+    "capacity": 2,
+    "boards": {
+      "forecast": {
+        "peaceTicks": 3,
+        "shipPerCapacity": 4,
+        "rushCost": 9
+      },
+      "crunch": {
+        "peaceTicks": 1,
+        "shipPerCapacity": 9,
+        "rushCost": 4
+      }
+    },
+    "score": "shipped - rushSpent",
+    "opportunityCost": "ship戦略の出荷額 - record戦略の出荷額",
+    "fixedStrategies": true,
+    "humanPlaytest": false,
+    "repeatedFirstComparison": false,
+    "productionIntegration": false,
+    "provesSecurityAudit": false,
+    "debtQualityGate": "kept",
+    "qualityUsed": false
+  },
+  "boards": [
+    {
+      "board": "forecast",
+      "recordScore": 8,
+      "shipScore": -12,
+      "opportunityCost": 16,
+      "rushCostPaid": 36,
+      "opportunityExceedsRush": false,
+      "preference": "record",
+      "record": {
+        "initial": {
+          "version": 1,
+          "seed": "RI-254",
+          "board": "forecast",
+          "tick": 0,
+          "horizon": 5,
+          "peaceTicks": 3,
+          "capacity": 2,
+          "shipPerCapacity": 4,
+          "rushCost": 9,
+          "requiredReview": 2,
+          "requiredPrevention": 2,
+          "strategy": null,
+          "shipped": 0,
+          "rushSpent": 0,
+          "evidence": [],
+          "submitted": [],
+          "acceptedReview": 0,
+          "acceptedPrevention": 0,
+          "nextSerial": 1,
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "periods": [],
+          "inputs": []
+        },
+        "inputs": [
+          {
+            "type": "record"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "audit"
+          }
+        ],
+        "result": {
+          "score": 8,
+          "shipped": 8,
+          "rushSpent": 0,
+          "review": 2,
+          "prevention": 2,
+          "acceptedReview": 2,
+          "acceptedPrevention": 2,
+          "missing": [],
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "path": [0, 0, 0, 8, 8],
+          "lost": false
+        }
+      },
+      "ship": {
+        "initial": {
+          "version": 1,
+          "seed": "RI-254",
+          "board": "forecast",
+          "tick": 0,
+          "horizon": 5,
+          "peaceTicks": 3,
+          "capacity": 2,
+          "shipPerCapacity": 4,
+          "rushCost": 9,
+          "requiredReview": 2,
+          "requiredPrevention": 2,
+          "strategy": null,
+          "shipped": 0,
+          "rushSpent": 0,
+          "evidence": [],
+          "submitted": [],
+          "acceptedReview": 0,
+          "acceptedPrevention": 0,
+          "nextSerial": 1,
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "periods": [],
+          "inputs": []
+        },
+        "inputs": [
+          {
+            "type": "ship"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "audit"
+          }
+        ],
+        "result": {
+          "score": -12,
+          "shipped": 24,
+          "rushSpent": 36,
+          "review": 2,
+          "prevention": 2,
+          "acceptedReview": 2,
+          "acceptedPrevention": 2,
+          "missing": [],
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "path": [0, 8, 16, 24, -12],
+          "lost": false
+        }
+      }
+    },
+    {
+      "board": "crunch",
+      "recordScore": -8,
+      "shipScore": 2,
+      "opportunityCost": 18,
+      "rushCostPaid": 16,
+      "opportunityExceedsRush": true,
+      "preference": "ship",
+      "record": {
+        "initial": {
+          "version": 1,
+          "seed": "RI-254",
+          "board": "crunch",
+          "tick": 0,
+          "horizon": 3,
+          "peaceTicks": 1,
+          "capacity": 2,
+          "shipPerCapacity": 9,
+          "rushCost": 4,
+          "requiredReview": 2,
+          "requiredPrevention": 2,
+          "strategy": null,
+          "shipped": 0,
+          "rushSpent": 0,
+          "evidence": [],
+          "submitted": [],
+          "acceptedReview": 0,
+          "acceptedPrevention": 0,
+          "nextSerial": 1,
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "periods": [],
+          "inputs": []
+        },
+        "inputs": [
+          {
+            "type": "record"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "audit"
+          }
+        ],
+        "result": {
+          "score": -8,
+          "shipped": 0,
+          "rushSpent": 8,
+          "review": 2,
+          "prevention": 2,
+          "acceptedReview": 2,
+          "acceptedPrevention": 2,
+          "missing": [],
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "path": [0, 0, -8],
+          "lost": false
+        }
+      },
+      "ship": {
+        "initial": {
+          "version": 1,
+          "seed": "RI-254",
+          "board": "crunch",
+          "tick": 0,
+          "horizon": 3,
+          "peaceTicks": 1,
+          "capacity": 2,
+          "shipPerCapacity": 9,
+          "rushCost": 4,
+          "requiredReview": 2,
+          "requiredPrevention": 2,
+          "strategy": null,
+          "shipped": 0,
+          "rushSpent": 0,
+          "evidence": [],
+          "submitted": [],
+          "acceptedReview": 0,
+          "acceptedPrevention": 0,
+          "nextSerial": 1,
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "periods": [],
+          "inputs": []
+        },
+        "inputs": [
+          {
+            "type": "ship"
+          },
+          {
+            "type": "work"
+          },
+          {
+            "type": "audit"
+          }
+        ],
+        "result": {
+          "score": 2,
+          "shipped": 18,
+          "rushSpent": 16,
+          "review": 2,
+          "prevention": 2,
+          "acceptedReview": 2,
+          "acceptedPrevention": 2,
+          "missing": [],
+          "qualityUsed": false,
+          "debtQualityGate": "kept",
+          "path": [0, 18, 2],
+          "lost": false
+        }
+      }
+    }
+  ],
+  "forecastOpportunityExceedsRush": false,
+  "forecastPreference": "record"
+}

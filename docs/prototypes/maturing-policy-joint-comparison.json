@@ -1,0 +1,482 @@
+{
+  "conditions": {
+    "seed": 1,
+    "horizon": 10,
+    "focus": 1,
+    "adoptCost": 1,
+    "adoptAdvancesTime": false,
+    "valuePerCompletion": 1,
+    "stage0Throughput": 1,
+    "noneThroughput": 1,
+    "plan": "adopt-then-tick",
+    "score": "netValue",
+    "baseline": {
+      "matureAt": 3,
+      "stage1Throughput": 3,
+      "steadyThroughput": 2
+    },
+    "joint": {
+      "matureAt": 6,
+      "stage1Throughput": 3,
+      "steadyThroughput": 2
+    },
+    "changedTogether": ["matureAt", "stage1Throughput"],
+    "stage1RemainsBaseline": true,
+    "fixedStrategies": true,
+    "humanPlaytest": false,
+    "normalRun": false,
+    "repeatedFirstComparison": false,
+    "repeatedFactorSweep": false
+  },
+  "separate": {
+    "matureAtOnly": "steady",
+    "stage1Only": "growing"
+  },
+  "remainingReversal": "matureAt",
+  "rows": {
+    "baseline": {
+      "role": "baseline",
+      "horizon": 10,
+      "factors": {
+        "matureAt": 3,
+        "stage1Throughput": 3,
+        "steadyThroughput": 2
+      },
+      "preference": "growing",
+      "margin": 4,
+      "runs": {
+        "steady": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "steady"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "steady",
+            "cardLevel": 0,
+            "stage": 0,
+            "progress": 0,
+            "completed": 20,
+            "reworks": 0,
+            "earnedValue": 20,
+            "focusSpent": 1,
+            "netValue": 19
+          }
+        },
+        "growing": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "growing"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "growing",
+            "cardLevel": 0,
+            "stage": 1,
+            "progress": 3,
+            "completed": 24,
+            "reworks": 0,
+            "earnedValue": 24,
+            "focusSpent": 1,
+            "netValue": 23
+          }
+        }
+      }
+    },
+    "matureAtOnly": {
+      "role": "matureAtOnly",
+      "horizon": 10,
+      "factors": {
+        "matureAt": 6,
+        "stage1Throughput": 3,
+        "steadyThroughput": 2
+      },
+      "preference": "steady",
+      "margin": -2,
+      "runs": {
+        "steady": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "steady"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "steady",
+            "cardLevel": 0,
+            "stage": 0,
+            "progress": 0,
+            "completed": 20,
+            "reworks": 0,
+            "earnedValue": 20,
+            "focusSpent": 1,
+            "netValue": 19
+          }
+        },
+        "growing": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "growing"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "growing",
+            "cardLevel": 0,
+            "stage": 1,
+            "progress": 6,
+            "completed": 18,
+            "reworks": 0,
+            "earnedValue": 18,
+            "focusSpent": 1,
+            "netValue": 17
+          }
+        }
+      }
+    },
+    "stage1Only": {
+      "role": "stage1Only",
+      "horizon": 10,
+      "factors": {
+        "matureAt": 3,
+        "stage1Throughput": 3,
+        "steadyThroughput": 2
+      },
+      "preference": "growing",
+      "margin": 4,
+      "runs": {
+        "steady": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "steady"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "steady",
+            "cardLevel": 0,
+            "stage": 0,
+            "progress": 0,
+            "completed": 20,
+            "reworks": 0,
+            "earnedValue": 20,
+            "focusSpent": 1,
+            "netValue": 19
+          }
+        },
+        "growing": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "growing"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "growing",
+            "cardLevel": 0,
+            "stage": 1,
+            "progress": 3,
+            "completed": 24,
+            "reworks": 0,
+            "earnedValue": 24,
+            "focusSpent": 1,
+            "netValue": 23
+          }
+        }
+      }
+    },
+    "joint": {
+      "role": "joint",
+      "horizon": 10,
+      "factors": {
+        "matureAt": 6,
+        "stage1Throughput": 3,
+        "steadyThroughput": 2
+      },
+      "preference": "steady",
+      "margin": -2,
+      "runs": {
+        "steady": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "steady"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "steady",
+            "cardLevel": 0,
+            "stage": 0,
+            "progress": 0,
+            "completed": 20,
+            "reworks": 0,
+            "earnedValue": 20,
+            "focusSpent": 1,
+            "netValue": 19
+          }
+        },
+        "growing": {
+          "inputs": [
+            {
+              "type": "adopt",
+              "card": "growing"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            },
+            {
+              "type": "tick"
+            }
+          ],
+          "result": {
+            "card": "growing",
+            "cardLevel": 0,
+            "stage": 1,
+            "progress": 6,
+            "completed": 18,
+            "reworks": 0,
+            "earnedValue": 18,
+            "focusSpent": 1,
+            "netValue": 17
+          }
+        }
+      }
+    }
+  }
+}

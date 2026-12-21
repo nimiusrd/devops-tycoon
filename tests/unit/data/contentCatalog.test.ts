@@ -20,6 +20,7 @@ import { renderContentCatalogMarkdown } from '../../../src/data/contentCatalogDo
 import { DEPARTMENT_DEFS } from '../../../src/data/departments';
 import { DIFFICULTY_DEFS, DIFFICULTY_ORDER, TRIAL_DEFS } from '../../../src/data/difficulties';
 import { EVOLUTION_NODES } from '../../../src/data/evolution';
+import { FOLLOW_UP_EVENT_DEFS } from '../../../src/data/eventFollowUp';
 import { EVENT_DEFS, getEvent } from '../../../src/data/events';
 import { GOAL_ADJUSTMENT_DEFS, PAUSE_AI_DEBUFF_MUL } from '../../../src/data/goalAdjustments';
 import { LEVER_DEFS } from '../../../src/data/levers';
@@ -56,6 +57,7 @@ describe('CONTENT_CATALOG', () => {
   it('全カテゴリの件数・ID・定義順・重複なしを正本と一致させる', () => {
     expectCatalogCategory(CONTENT_CATALOG.cards, ids(CARD_DEFS));
     expectCatalogCategory(CONTENT_CATALOG.events, ids(EVENT_DEFS));
+    expectCatalogCategory(CONTENT_CATALOG.eventFollowUps, ids(FOLLOW_UP_EVENT_DEFS));
     expectCatalogCategory(
       CONTENT_CATALOG.difficulties,
       Object.keys(DIFFICULTY_DEFS).sort(compareCanonicalStrings),

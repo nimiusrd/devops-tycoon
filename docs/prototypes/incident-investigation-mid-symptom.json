@@ -1,0 +1,4587 @@
+{
+  "humanPlaytest": false,
+  "note": "固定戦略の再計算用。人間のプレイ評価は含まない。本番の評価式ではない。調査途中の症状更新後に中断する比較であり、初回比較と一段ずつの感度は繰り返さない。",
+  "baseline": {
+    "wrongFixWork": 6,
+    "rollbackLostValue": 14,
+    "unresolvedPenalty": 10,
+    "priorConfigurationPercent": 50,
+    "interruptFocus": null
+  },
+  "moved": {
+    "interruptFocus": 0,
+    "midInvestigationPriorPercent": [50, 57, 76, 77]
+  },
+  "resources": {
+    "shippedValue": 20,
+    "focus": 4,
+    "customerLossPerTick": 4,
+    "otherValuePerTick": 2,
+    "investigationTicks": 2,
+    "correctFixTicks": 1,
+    "horizons": [2, 8],
+    "seeds": [0, 1]
+  },
+  "results": [
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 10
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "recovering",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 5,
+        "outstandingImpact": 20,
+        "unresolvedPenalty": 10,
+        "netValue": -20
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 22
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "code"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 7,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 2,
+        "customerLoss": 28,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 50,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 50
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 10
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "recovering",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 5,
+        "outstandingImpact": 20,
+        "unresolvedPenalty": 10,
+        "netValue": -20
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 22
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "code"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 7,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 2,
+        "customerLoss": 28,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 57,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 57
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 10
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "recovering",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 5,
+        "outstandingImpact": 20,
+        "unresolvedPenalty": 10,
+        "netValue": -20
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 22
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "code"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 7,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 2,
+        "customerLoss": 28,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 76,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 76
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 10
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "active",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 1,
+        "remainingWork": 1,
+        "outstandingImpact": 4,
+        "unresolvedPenalty": 10,
+        "netValue": -3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 2,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 3
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "recovering",
+        "resolvedTick": null,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 5,
+        "outstandingImpact": 20,
+        "unresolvedPenalty": 10,
+        "netValue": -20
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 2,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 2,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 0,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -4
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "configuration",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 22
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 0,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 0,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "configuration",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "investigate",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "recover",
+          "method": "code"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": "code",
+        "phase": "resolved",
+        "resolvedTick": 3,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 10,
+        "customerLoss": 12,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 16
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 1,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 14,
+        "customerLoss": 4,
+        "focusSpent": 1,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 15
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-likely",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "configuration"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 7,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 2,
+        "customerLoss": 28,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": -8
+      }
+    },
+    {
+      "updatedPriorConfigurationPercent": 77,
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "interrupt-rollback",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "cause": "code",
+        "knownCause": null,
+        "phase": "active",
+        "workLeft": 0,
+        "method": null,
+        "focus": 4,
+        "focusSpent": 0,
+        "customerLoss": 0,
+        "shippedValue": 20,
+        "lostValue": 0,
+        "otherValue": 0,
+        "resolvedTick": null,
+        "inputs": [],
+        "rules": {
+          "wrongFixWork": 6,
+          "rollbackLostValue": 14,
+          "unresolvedPenalty": 10,
+          "priorConfigurationPercent": 50,
+          "interruptFocus": 0,
+          "midInvestigationPriorPercent": 77
+        }
+      },
+      "inputs": [
+        {
+          "type": "investigate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "interrupt"
+        },
+        {
+          "type": "recover",
+          "method": "rollback"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "knownCause": null,
+        "phase": "resolved",
+        "resolvedTick": 2,
+        "shippedValue": 6,
+        "lostValue": 14,
+        "otherValue": 12,
+        "customerLoss": 8,
+        "focusSpent": 2,
+        "remainingWork": 0,
+        "outstandingImpact": 0,
+        "unresolvedPenalty": 0,
+        "netValue": 8
+      }
+    }
+  ]
+}

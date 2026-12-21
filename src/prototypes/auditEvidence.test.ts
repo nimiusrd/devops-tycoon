@@ -3,11 +3,13 @@ import {
   applyAuditEvidence as apply,
   chooseAuditAction,
   compareAuditEvidence,
+  compareAuditEvidenceRequired,
   createAuditEvidence as create,
   summarizeAuditEvidence,
   viewAuditEvidence,
 } from './auditEvidence';
 import comparison from '../../docs/prototypes/audit-evidence-comparison.json';
+import required from '../../docs/prototypes/audit-evidence-required-comparison.json';
 
 describe('RI-254 監査の証拠', () => {
   it('不足する証拠種と負債ゲートの維持を先に示し、選択だけでは証拠を作らない', () => {
@@ -119,6 +121,87 @@ describe('RI-254 監査の証拠', () => {
       expect(summarizeAuditEvidence(live)).toEqual(row.result);
       const sources = new Set(live.evidence.map((item) => item.source));
       expect(sources).toEqual(row.strategy === 'record' ? new Set(['record']) : new Set(['rush']));
+    }
+  });
+
+  it('必要数を2へ上げても予告ありでは記録の機会費用は直前費用を超えない', () => {
+    const report = compareAuditEvidenceRequired(required.conditions.seed);
+    expect(report).toEqual(required);
+    expect(report.conditions).toMatchObject({
+      requiredPerKind: 2,
+      capacity: 2,
+      fixedStrategies: true,
+      humanPlaytest: false,
+      repeatedFirstComparison: false,
+      productionIntegration: false,
+      debtQualityGate: 'kept',
+      qualityUsed: false,
+    });
+    expect(report.forecastOpportunityExceedsRush).toBe(false);
+    expect(report.forecastPreference).toBe('record');
+    expect(
+      report.boards.map((row) => [
+        row.board,
+        row.recordScore,
+        row.shipScore,
+        row.opportunityCost,
+        row.rushCostPaid,
+        row.opportunityExceedsRush,
+        row.preference,
+      ]),
+    ).toEqual([
+      ['forecast', 8, -12, 16, 36, false, 'record'],
+      ['crunch', -8, 2, 18, 16, true, 'ship'],
+    ]);
+
+    const forecast = report.boards.find((row) => row.board === 'forecast')!;
+    expect(viewAuditEvidence(forecast.record.initial).forecasts.map((item) => item.score)).toEqual([
+      8, -12,
+    ]);
+    expect(forecast.record.result).toMatchObject({
+      score: 8,
+      shipped: 8,
+      rushSpent: 0,
+      review: 2,
+      prevention: 2,
+      acceptedReview: 2,
+      acceptedPrevention: 2,
+      missing: [],
+      qualityUsed: false,
+      debtQualityGate: 'kept',
+    });
+    expect(forecast.ship.result).toMatchObject({
+      score: -12,
+      shipped: 24,
+      rushSpent: 36,
+      review: 2,
+      prevention: 2,
+      qualityUsed: false,
+    });
+
+    for (const board of report.boards) {
+      for (const strategy of ['record', 'ship'] as const) {
+        const run = board[strategy];
+        let live = run.initial;
+        let saved = structuredClone(live);
+        for (const input of run.inputs) {
+          const previous = live;
+          const before = structuredClone(previous);
+          expect(chooseAuditAction(previous, strategy)).toEqual(input);
+          live = apply(live, input);
+          saved = apply(JSON.parse(JSON.stringify(saved)), input);
+          expect(previous).toEqual(before);
+          expect(saved).toEqual(live);
+          expect(new Set(live.submitted).size).toBe(live.submitted.length);
+        }
+        expect(summarizeAuditEvidence(live)).toEqual(run.result);
+        expect(live.requiredReview).toBe(2);
+        expect(live.requiredPrevention).toBe(2);
+        expect(live.qualityUsed).toBe(false);
+        expect(live.debtQualityGate).toBe('kept');
+        expect(live.acceptedReview).toBe(2);
+        expect(live.acceptedPrevention).toBe(2);
+      }
     }
   });
 });

@@ -22,7 +22,7 @@ export interface MatureState {
   /** 無いときは必要件数3、段階1の速度3、即効の速度2。初回の比較JSONはこのフィールドを持たない。 */
   factors?: MatureFactors;
 }
-/** 初回比較の係数。感度ではこのうち一つだけを変える。 */
+/** 初回比較の係数。一要因の感度ではこのうち一つだけを変える。 */
 export const MATURE_BASELINE = {
   matureAt: 3,
   stage1Throughput: 3,
@@ -287,5 +287,112 @@ export function compareMatureSensitivity() {
     reversals: MATURE_FACTORS.flatMap((axis) =>
       MATURE_HORIZONS.flatMap((horizon) => reversalsOf(sweeps[axis][horizon])),
     ),
+  };
+}
+
+/** 期末10で、一要因では逆向きだった必要件数6と段階1の速度3を同時に置く。 */
+export const MATURE_JOINT = {
+  horizon: 10,
+  matureAt: 6,
+  stage1Throughput: 3,
+} as const;
+
+export type MatureJointRole = 'baseline' | 'matureAtOnly' | 'stage1Only' | 'joint';
+export type MatureRemainingReversal = 'matureAt' | 'stage1Throughput' | 'neither' | 'both';
+
+export interface MatureJointRow {
+  role: MatureJointRole;
+  horizon: 10;
+  factors: MatureFactors;
+  preference: MaturePreference;
+  /** 育成の差引から即効の差引を引いた値。正なら育成が上。 */
+  margin: number;
+  runs: { steady: MatureFactorRun; growing: MatureFactorRun };
+}
+
+function jointRow(role: MatureJointRole, factors: MatureFactors): MatureJointRow {
+  const copied = copyFactors(factors);
+  const steady = runFixed(MATURE_JOINT.horizon, 'steady', copied);
+  const growing = runFixed(MATURE_JOINT.horizon, 'growing', copied);
+  return {
+    role,
+    horizon: MATURE_JOINT.horizon,
+    factors: copied,
+    preference: preferenceOf(steady.result.netValue, growing.result.netValue),
+    margin: growing.result.netValue - steady.result.netValue,
+    runs: { steady, growing },
+  };
+}
+
+function remainingReversalOf(
+  matureAtOnly: MaturePreference,
+  stage1Only: MaturePreference,
+  joint: MaturePreference,
+): MatureRemainingReversal {
+  const matureRemains = joint === matureAtOnly && joint !== stage1Only;
+  const stageRemains = joint === stage1Only && joint !== matureAtOnly;
+  if (matureRemains && stageRemains) return 'both';
+  if (matureRemains) return 'matureAt';
+  if (stageRemains) return 'stage1Throughput';
+  return 'neither';
+}
+
+/**
+ * 初回と同じ資源で、期末10の必要件数6と段階1の速度3を同時に置く。
+ * 段階1の速度3は基準値なので、同時行の係数は必要件数6だけの行と一致する。
+ * 一要因の掃引と初回の6行は再計算しない。固定戦略。
+ */
+export function compareMatureJointFactors() {
+  const baselineFactors = copyFactors(MATURE_BASELINE);
+  const matureAtFactors = copyFactors({ ...MATURE_BASELINE, matureAt: MATURE_JOINT.matureAt });
+  const stage1Factors = copyFactors({
+    ...MATURE_BASELINE,
+    stage1Throughput: MATURE_JOINT.stage1Throughput,
+  });
+  const jointFactors = copyFactors({
+    ...MATURE_BASELINE,
+    matureAt: MATURE_JOINT.matureAt,
+    stage1Throughput: MATURE_JOINT.stage1Throughput,
+  });
+  const baseline = jointRow('baseline', baselineFactors);
+  const matureAtOnly = jointRow('matureAtOnly', matureAtFactors);
+  const stage1Only = jointRow('stage1Only', stage1Factors);
+  const joint = jointRow('joint', jointFactors);
+  return {
+    conditions: {
+      seed: 1,
+      horizon: MATURE_JOINT.horizon,
+      focus: 1,
+      adoptCost: 1,
+      adoptAdvancesTime: false,
+      valuePerCompletion: 1,
+      stage0Throughput: 1,
+      noneThroughput: 1,
+      plan: 'adopt-then-tick',
+      score: 'netValue',
+      baseline: baselineFactors,
+      joint: {
+        matureAt: MATURE_JOINT.matureAt,
+        stage1Throughput: MATURE_JOINT.stage1Throughput,
+        steadyThroughput: MATURE_BASELINE.steadyThroughput,
+      },
+      changedTogether: ['matureAt', 'stage1Throughput'] as const,
+      stage1RemainsBaseline: MATURE_JOINT.stage1Throughput === MATURE_BASELINE.stage1Throughput,
+      fixedStrategies: true,
+      humanPlaytest: false,
+      normalRun: false,
+      repeatedFirstComparison: false,
+      repeatedFactorSweep: false,
+    },
+    separate: {
+      matureAtOnly: matureAtOnly.preference,
+      stage1Only: stage1Only.preference,
+    },
+    remainingReversal: remainingReversalOf(
+      matureAtOnly.preference,
+      stage1Only.preference,
+      joint.preference,
+    ),
+    rows: { baseline, matureAtOnly, stage1Only, joint },
   };
 }

@@ -1,4 +1,4 @@
-/** RI-184: 両方を発動したときだけ定型の自動処理を足す。係数へは再加算しない。 */
+/** RI-184: 両方を発動したときだけ定型の自動処理を足す。係数へは再加算しない。2枚目の判断比較も通常ランへは出さない。 */
 export type CardId = 'test' | 'ai';
 export type SynergyBoard = 'routine' | 'incident' | 'complex';
 export type SynergyStrategy = 'none' | 'test' | 'ai' | 'both';
@@ -47,6 +47,26 @@ export const SYNERGY_STATUS_TEXT: Record<SynergyPhase, string> = {
   ready: '成立。テストとAIは発動済み。この仕事では自動処理なし',
   active: '発動中。定型を1件自動処理',
 };
+export const SYNERGY_SECOND_CARD = {
+  firstCard: 'test' as const,
+  secondCard: 'ai' as const,
+  seed: SYNERGY_COMPARISON.seed,
+  horizon: SYNERGY_COMPARISON.horizon,
+  focus: SYNERGY_COMPARISON.focus,
+  inflowPerTick: SYNERGY_COMPARISON.inflowPerTick,
+  boards: SYNERGY_COMPARISON.boards,
+  choices: ['stop', 'pay'] as const,
+  fixedStrategy: true,
+  humanPlaytest: false,
+};
+export const SYNERGY_SECOND_CARD_PREVIEW = {
+  wouldActive: '2枚目で発動中。定型を1件自動処理',
+  wouldReady: '2枚目で成立。この仕事では自動処理なし',
+} as const;
+export interface SynergyApplyOptions {
+  /** 2枚目の係数加算。未指定なら現行どおり両方+1。比較の反実仮想だけ false。 */
+  secondCardAddsCoefficient?: boolean;
+}
 const BASE_ROUTINE = 1;
 const CARD_ROUTINE = 1;
 const INCIDENT_THROUGHPUT = 1;
@@ -54,11 +74,21 @@ const INCIDENT_THROUGHPUT = 1;
 function cardActive(state: SynergyState, id: CardId): boolean {
   return id === 'test' ? state.test : state.ai;
 }
+function laterActivatedCard(state: SynergyState): CardId | null {
+  const activations = state.inputs.filter(
+    (input): input is { type: 'activate'; id: CardId } => input.type === 'activate',
+  );
+  return activations.length >= 2 ? activations[1].id : null;
+}
 export function synergyEstablished(state: SynergyState): boolean {
   return SYNERGY_RULE.requiredCards.every((id) => cardActive(state, id));
 }
-export function manualRoutine(state: SynergyState): number {
-  return BASE_ROUTINE + (state.test ? CARD_ROUTINE : 0) + (state.ai ? CARD_ROUTINE : 0);
+export function manualRoutine(state: SynergyState, options?: SynergyApplyOptions): number {
+  const secondAdds = options?.secondCardAddsCoefficient !== false;
+  const later = laterActivatedCard(state);
+  const testBonus = state.test && (secondAdds || later !== 'test') ? CARD_ROUTINE : 0;
+  const aiBonus = state.ai && (secondAdds || later !== 'ai') ? CARD_ROUTINE : 0;
+  return BASE_ROUTINE + testBonus + aiBonus;
 }
 export function autoRoutine(state: SynergyState): number {
   return state.board === SYNERGY_RULE.activeBoard && synergyEstablished(state)
@@ -99,7 +129,14 @@ export function createSynergyPrototype(
     inputs: [],
   };
 }
-export function viewSynergy(state: SynergyState) {
+export function previewSecondCard(state: SynergyState): string | null {
+  const activeCount = (state.test ? 1 : 0) + (state.ai ? 1 : 0);
+  if (activeCount !== 1 || state.focus < SYNERGY_RULE.costPerCard) return null;
+  return state.board === SYNERGY_RULE.activeBoard
+    ? SYNERGY_SECOND_CARD_PREVIEW.wouldActive
+    : SYNERGY_SECOND_CARD_PREVIEW.wouldReady;
+}
+export function viewSynergy(state: SynergyState, options?: SynergyApplyOptions) {
   return {
     tick: state.tick,
     horizon: state.horizon,
@@ -108,14 +145,19 @@ export function viewSynergy(state: SynergyState) {
     owned: { test: state.ownedTest, ai: state.ownedAi },
     active: { test: state.test, ai: state.ai },
     established: synergyEstablished(state),
-    manualRoutine: manualRoutine(state),
+    manualRoutine: manualRoutine(state, options),
     autoRoutine: autoRoutine(state),
     incidentThroughput: INCIDENT_THROUGHPUT,
     autoCleared: state.autoCleared,
     statusText: synergyStatusText(state),
+    secondCardPreview: previewSecondCard(state),
   };
 }
-export function applySynergyInput(state: SynergyState, input: SynergyInput): SynergyState {
+export function applySynergyInput(
+  state: SynergyState,
+  input: SynergyInput,
+  options?: SynergyApplyOptions,
+): SynergyState {
   if (state.tick >= state.horizon) return state;
   if (input.type === 'activate') {
     const active = cardActive(state, input.id);
@@ -137,10 +179,10 @@ export function applySynergyInput(state: SynergyState, input: SynergyInput): Syn
     next.routineQueue -= auto;
     next.autoCleared += auto;
     next.routineCleared += auto;
-    const manual = Math.min(next.routineQueue, manualRoutine(next));
+    const manual = Math.min(next.routineQueue, manualRoutine(next, options));
     next.routineQueue -= manual;
     next.routineCleared += manual;
-    const complex = Math.min(next.complexQueue, manualRoutine(next));
+    const complex = Math.min(next.complexQueue, manualRoutine(next, options));
     next.complexQueue -= complex;
     next.complexCleared += complex;
     const incident = Math.min(next.incidentQueue, INCIDENT_THROUGHPUT);
@@ -233,5 +275,138 @@ export function synergyComparison() {
     },
     results,
     split: splitSynergyResults(results),
+  };
+}
+export type SecondCardChoice = (typeof SYNERGY_SECOND_CARD.choices)[number];
+export interface SecondCardRow {
+  board: SynergyBoard;
+  seed: number;
+  choice: SecondCardChoice;
+  secondCardAddsCoefficient: boolean;
+  statusAtDecision: string;
+  previewAtDecision: string | null;
+  statusAfterChoice: string;
+  initial: SynergyState;
+  inputs: SynergyInput[];
+  result: ReturnType<typeof summarizeSynergy>;
+}
+function playSecondCard(
+  board: SynergyBoard,
+  choice: SecondCardChoice,
+  secondCardAddsCoefficient: boolean,
+): SecondCardRow {
+  const options = { secondCardAddsCoefficient };
+  const initial = createSynergyPrototype(
+    SYNERGY_SECOND_CARD.seed,
+    board,
+    SYNERGY_SECOND_CARD.horizon,
+  );
+  let state = applySynergyInput(
+    initial,
+    { type: 'activate', id: SYNERGY_SECOND_CARD.firstCard },
+    options,
+  );
+  const statusAtDecision = synergyStatusText(state);
+  const previewAtDecision = previewSecondCard(state);
+  if (choice === 'pay') {
+    state = applySynergyInput(
+      state,
+      { type: 'activate', id: SYNERGY_SECOND_CARD.secondCard },
+      options,
+    );
+  }
+  const statusAfterChoice = synergyStatusText(state);
+  while (state.tick < state.horizon) state = applySynergyInput(state, { type: 'tick' }, options);
+  return {
+    board,
+    seed: SYNERGY_SECOND_CARD.seed,
+    choice,
+    secondCardAddsCoefficient,
+    statusAtDecision,
+    previewAtDecision,
+    statusAfterChoice,
+    initial,
+    inputs: state.inputs,
+    result: summarizeSynergy(state),
+  };
+}
+export function compareSecondCardChoices(): SecondCardRow[] {
+  return SYNERGY_SECOND_CARD.boards.flatMap((board) =>
+    SYNERGY_SECOND_CARD.choices.map((choice) => playSecondCard(board, choice, true)),
+  );
+}
+export function compareSecondCardCounterfactual(): SecondCardRow[] {
+  return SYNERGY_SECOND_CARD.boards.map((board) => playSecondCard(board, 'pay', false));
+}
+function secondCardRow(
+  rows: readonly SecondCardRow[],
+  board: SynergyBoard,
+  choice: SecondCardChoice,
+) {
+  return rows.find((row) => row.board === board && row.choice === choice)!;
+}
+export function splitSecondCardGains(
+  current: readonly SecondCardRow[],
+  counterfactual: readonly SecondCardRow[],
+) {
+  const payBeatsStop: SynergyBoard[] = [];
+  const stopBeatsPay: SynergyBoard[] = [];
+  const counterfactualPayBeatsStop: SynergyBoard[] = [];
+  const counterfactualStopBeatsPay: SynergyBoard[] = [];
+  const gains = {} as Record<
+    SynergyBoard,
+    { net: number; cleared: number; auto: number; coefficient: number }
+  >;
+  for (const board of SYNERGY_SECOND_CARD.boards) {
+    const stop = secondCardRow(current, board, 'stop').result;
+    const pay = secondCardRow(current, board, 'pay').result;
+    const withoutCoeff = counterfactual.find((row) => row.board === board)!.result;
+    const cleared = (row: typeof stop) =>
+      row.routineCleared + row.complexCleared + row.incidentCleared;
+    const net = pay.netValue - stop.netValue;
+    (net > 0 ? payBeatsStop : stopBeatsPay).push(board);
+    const counterNet = withoutCoeff.netValue - stop.netValue;
+    (counterNet > 0 ? counterfactualPayBeatsStop : counterfactualStopBeatsPay).push(board);
+    gains[board] = {
+      net,
+      cleared: cleared(pay) - cleared(stop),
+      auto: pay.autoCleared - stop.autoCleared,
+      coefficient: cleared(pay) - cleared(withoutCoeff),
+    };
+  }
+  return {
+    payBeatsStop,
+    stopBeatsPay,
+    counterfactualPayBeatsStop,
+    counterfactualStopBeatsPay,
+    gains,
+  };
+}
+export function secondCardComparison() {
+  const results = compareSecondCardChoices();
+  const counterfactual = compareSecondCardCounterfactual();
+  return {
+    conditions: {
+      seed: SYNERGY_SECOND_CARD.seed,
+      horizon: SYNERGY_SECOND_CARD.horizon,
+      focus: SYNERGY_SECOND_CARD.focus,
+      inflowPerTick: SYNERGY_SECOND_CARD.inflowPerTick,
+      firstCard: SYNERGY_SECOND_CARD.firstCard,
+      secondCard: SYNERGY_SECOND_CARD.secondCard,
+      costPerCard: SYNERGY_RULE.costPerCard,
+      boards: [...SYNERGY_SECOND_CARD.boards],
+      choices: [...SYNERGY_SECOND_CARD.choices],
+      statusAtDecision: SYNERGY_STATUS_TEXT.unmet,
+      previewByBoard: {
+        routine: SYNERGY_SECOND_CARD_PREVIEW.wouldActive,
+        incident: SYNERGY_SECOND_CARD_PREVIEW.wouldReady,
+        complex: SYNERGY_SECOND_CARD_PREVIEW.wouldReady,
+      },
+      fixedStrategy: SYNERGY_SECOND_CARD.fixedStrategy,
+      humanPlaytest: SYNERGY_SECOND_CARD.humanPlaytest,
+    },
+    results,
+    counterfactual,
+    split: splitSecondCardGains(results, counterfactual),
   };
 }

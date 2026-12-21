@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
   applySynergyInput as apply,
+  compareSecondCardChoices,
+  compareSecondCardCounterfactual,
   compareSynergyStrategies,
   createSynergyPrototype as create,
+  previewSecondCard,
+  secondCardComparison,
   summarizeSynergy,
   synergyComparison,
   synergyEstablished,
   synergyStatusText,
   SYNERGY_RULE,
+  SYNERGY_SECOND_CARD_PREVIEW,
   SYNERGY_STATUS_TEXT,
   viewSynergy,
 } from './cardSynergy';
 import comparison from '../../docs/prototypes/card-synergy-comparison.json';
+import secondCard from '../../docs/prototypes/card-synergy-second-card.json';
 
 describe('RI-184 条件付き相乗効果', () => {
   it('所持だけでは自動処理が始まらず、閲覧は状態を変えない', () => {
@@ -145,6 +151,114 @@ describe('RI-184 条件付き相乗効果', () => {
         const before = structuredClone(live);
         live = apply(live, input);
         saved = apply(JSON.parse(JSON.stringify(saved)), input);
+        expect(previous).toEqual(before);
+        expect(saved).toEqual(live);
+      }
+      expect(summarizeSynergy(live)).toEqual(row.result);
+    }
+  });
+  it('2枚目の判断時点では現行表示が未成立のままで、予告だけが仕事で分かれる', () => {
+    const routineOne = apply(create(1, 'routine'), { type: 'activate', id: 'test' });
+    const complexOne = apply(create(1, 'complex'), { type: 'activate', id: 'test' });
+    const incidentOne = apply(create(1, 'incident'), { type: 'activate', id: 'ai' });
+    const before = structuredClone(complexOne);
+    expect(synergyStatusText(routineOne)).toBe(SYNERGY_STATUS_TEXT.unmet);
+    expect(synergyStatusText(complexOne)).toBe(SYNERGY_STATUS_TEXT.unmet);
+    expect(previewSecondCard(routineOne)).toBe(SYNERGY_SECOND_CARD_PREVIEW.wouldActive);
+    expect(previewSecondCard(complexOne)).toBe(SYNERGY_SECOND_CARD_PREVIEW.wouldReady);
+    expect(previewSecondCard(incidentOne)).toBe(SYNERGY_SECOND_CARD_PREVIEW.wouldReady);
+    expect(previewSecondCard(create(1, 'routine'))).toBeNull();
+    const both = apply(complexOne, { type: 'activate', id: 'ai' });
+    expect(previewSecondCard(both)).toBeNull();
+    expect(synergyStatusText(both)).toBe(SYNERGY_STATUS_TEXT.ready);
+    expect(complexOne).toEqual(before);
+    expect(viewSynergy(complexOne).secondCardPreview).toBe(previewSecondCard(complexOne));
+  });
+  it('現行ルールでは複雑でも2枚目が差引を上げ、その差は自動処理ではなく係数である', () => {
+    const report = secondCardComparison();
+    expect(report).toEqual(secondCard);
+    expect(compareSecondCardChoices()).toEqual(secondCard.results);
+    expect(compareSecondCardCounterfactual()).toEqual(secondCard.counterfactual);
+    const net = (board: string, choice: string) =>
+      report.results.find((row) => row.board === board && row.choice === choice)!.result.netValue;
+    expect(net('routine', 'stop')).toBe(11);
+    expect(net('routine', 'pay')).toBe(22);
+    expect(net('complex', 'stop')).toBe(11);
+    expect(net('complex', 'pay')).toBe(16);
+    expect(net('incident', 'stop')).toBe(5);
+    expect(net('incident', 'pay')).toBe(4);
+    expect(report.split.payBeatsStop).toEqual(['routine', 'complex']);
+    expect(report.split.stopBeatsPay).toEqual(['incident']);
+    expect(report.split.gains).toEqual({
+      routine: { net: 11, cleared: 12, auto: 6, coefficient: 6 },
+      incident: { net: -1, cleared: 0, auto: 0, coefficient: 0 },
+      complex: { net: 5, cleared: 6, auto: 0, coefficient: 6 },
+    });
+    const complexPay = report.results.find(
+      (row) => row.board === 'complex' && row.choice === 'pay',
+    )!;
+    expect(complexPay.statusAtDecision).toBe(SYNERGY_STATUS_TEXT.unmet);
+    expect(complexPay.previewAtDecision).toBe(SYNERGY_SECOND_CARD_PREVIEW.wouldReady);
+    expect(complexPay.statusAfterChoice).toBe(SYNERGY_STATUS_TEXT.ready);
+    expect(complexPay.result.autoCleared).toBe(0);
+    const routinePay = report.results.find(
+      (row) => row.board === 'routine' && row.choice === 'pay',
+    )!;
+    expect(routinePay.previewAtDecision).toBe(SYNERGY_SECOND_CARD_PREVIEW.wouldActive);
+    expect(routinePay.statusAfterChoice).toBe(SYNERGY_STATUS_TEXT.active);
+    expect(routinePay.result.autoCleared).toBe(6);
+    for (const row of report.results) {
+      expect(row.statusAtDecision).toBe(SYNERGY_STATUS_TEXT.unmet);
+      expect(row.secondCardAddsCoefficient).toBe(true);
+      expect(row.inputs[0]).toEqual({ type: 'activate', id: 'test' });
+      const activations = row.choice === 'pay' ? 2 : 1;
+      expect(row.inputs.slice(0, activations).every((input) => input.type === 'activate')).toBe(
+        true,
+      );
+      expect(row.inputs.slice(activations).every((input) => input.type === 'tick')).toBe(true);
+    }
+  });
+  it('2枚目の係数を外すと複雑は止めが上回り、定型だけ自動処理で払いが残る', () => {
+    const report = secondCardComparison();
+    const counterNet = (board: string) =>
+      report.counterfactual.find((row) => row.board === board)!.result.netValue;
+    expect(counterNet('routine')).toBe(16);
+    expect(counterNet('complex')).toBe(10);
+    expect(counterNet('incident')).toBe(4);
+    expect(report.split.counterfactualPayBeatsStop).toEqual(['routine']);
+    expect(report.split.counterfactualStopBeatsPay).toEqual(['incident', 'complex']);
+    const both = apply(apply(create(1, 'complex'), { type: 'activate', id: 'test' }), {
+      type: 'activate',
+      id: 'ai',
+    });
+    expect(viewSynergy(both).manualRoutine).toBe(3);
+    expect(viewSynergy(both, { secondCardAddsCoefficient: false }).manualRoutine).toBe(2);
+    expect(apply(both, { type: 'tick' }, { secondCardAddsCoefficient: false })).toMatchObject({
+      complexCleared: 2,
+      autoCleared: 0,
+    });
+    const routineBoth = apply(apply(create(1, 'routine'), { type: 'activate', id: 'test' }), {
+      type: 'activate',
+      id: 'ai',
+    });
+    expect(
+      apply(routineBoth, { type: 'tick' }, { secondCardAddsCoefficient: false }),
+    ).toMatchObject({
+      routineCleared: 3,
+      autoCleared: 1,
+    });
+  });
+  it('2枚目比較の再生と毎入力JSON保存再開が一致し、反実仮想も同じ入力で再現する', () => {
+    const rows = [...compareSecondCardChoices(), ...compareSecondCardCounterfactual()];
+    for (const row of rows) {
+      const options = { secondCardAddsCoefficient: row.secondCardAddsCoefficient };
+      let live = row.initial;
+      let saved = structuredClone(live);
+      for (const input of row.inputs) {
+        const previous = live;
+        const before = structuredClone(live);
+        live = apply(live, input, options);
+        saved = apply(JSON.parse(JSON.stringify(saved)), input, options);
         expect(previous).toEqual(before);
         expect(saved).toEqual(live);
       }

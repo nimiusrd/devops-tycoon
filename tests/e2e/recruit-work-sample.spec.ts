@@ -71,14 +71,26 @@ for (const viewport of [
     const preview = recruitCandidateView(state)!;
     const candidate = page.getByTestId('recruit-candidate');
     await expect(candidate).toContainText(preview.member.name);
+    await expect(candidate).toContainText(String(preview.member.stats.implementation));
+    await expect(candidate).toContainText(preview.sample.workType);
     await expect(candidate).toContainText(preview.sample.example);
+    await expect(candidate).toContainText(preview.sample.fit);
+    await expect(candidate).toContainText(preview.sample.unfit);
+    const comparison = page.getByTestId('recruit-comparison-member');
+    await expect(comparison).toBeVisible();
     const summary = page.getByText('在籍メンバーと比較する', { exact: true });
     await summary.focus();
     await page.keyboard.press('Enter');
+    await expect(comparison).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(comparison).toBeVisible();
     const select = page.getByTestId('recruit-compare-select');
     await select.selectOption(state.roster.members[1].id);
     await expect(page.getByTestId('recruit-comparison-member')).toContainText(
       state.roster.members[1].name,
+    );
+    await expect(page.getByTestId('recruit-comparison-work-sample')).toContainText(
+      '在籍メンバーの仕事の型',
     );
     await expect(candidate).toContainText(preview.sample.example);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -132,6 +144,8 @@ test('保存再開でも候補・仕事の例を引き直さず、プレビュ�
   await resume.click();
   await expect(page.getByTestId('recruit-candidate')).toContainText(preview.member.name);
   await expect(page.getByTestId('recruit-work-sample')).toContainText(preview.sample.example);
+  await expect(page.getByTestId('recruit-work-sample')).toContainText(preview.sample.workType);
+  await expect(page.getByTestId('recruit-comparison-work-sample')).toBeVisible();
   await page.getByTestId('recruit-hire').click();
   await expect(page.getByTestId('setup')).toBeVisible({ timeout: 20000 });
   const hired = await page.evaluate(() => window.game!.getState().roster.members.at(-1));

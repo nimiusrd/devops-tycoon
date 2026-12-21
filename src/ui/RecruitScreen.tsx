@@ -9,7 +9,11 @@ import { RECRUIT_SKIP_MORALE } from '../data/events';
 import { getTrait } from '../data/traits';
 import { canRecruit, rankLabel, RECRUIT_COST, type Member } from '../sim/member';
 import { formatRestOptionTags } from '../render/eventOutcomeView';
-import { recruitCandidateView } from '../render/recruitCandidateView';
+import {
+  memberWorkStyleView,
+  recruitCandidateView,
+  type RecruitWorkSample,
+} from '../render/recruitCandidateView';
 import { spendRiskView, spendStatusText } from '../render/spendRiskView';
 import type { RunState } from '../sim/run/types';
 import { EffectTagList } from './EffectTagList';
@@ -61,18 +65,18 @@ export function RecruitScreen({ state, onChoose }: RecruitScreenProps) {
               <h3 className="recruit-heading">今回の候補</h3>
               <RecruitMemberSummary member={candidate.member} />
               {candidate.sample && (
-                <div className="recruit-sample" data-testid="recruit-work-sample">
-                  <h4 className="recruit-heading">仕事の例</h4>
-                  <p>{candidate.sample.example}</p>
-                  <p>{candidate.sample.placement}</p>
-                </div>
+                <RecruitWorkSampleBlock
+                  sample={candidate.sample}
+                  heading="仕事の例"
+                  testId="recruit-work-sample"
+                />
               )}
               <p className="recruit-note">
                 能力と特性をもとにした例です。成果を保証するものではありません。採用後はベンチに加わります。
               </p>
             </div>
             {state.roster.members.length > 0 && (
-              <details className="recruit-comparison">
+              <details className="recruit-comparison" open>
                 <summary>在籍メンバーと比較する</summary>
                 <label className="recruit-compare-label">
                   比較するメンバー
@@ -91,6 +95,11 @@ export function RecruitScreen({ state, onChoose }: RecruitScreenProps) {
                 {comparison && (
                   <div className="formation-member" data-testid="recruit-comparison-member">
                     <RecruitMemberSummary member={comparison} />
+                    <RecruitWorkSampleBlock
+                      sample={memberWorkStyleView(comparison)}
+                      heading="在籍メンバーの仕事の型"
+                      testId="recruit-comparison-work-sample"
+                    />
                   </div>
                 )}
                 <p className="recruit-note">
@@ -142,6 +151,29 @@ export function RecruitScreen({ state, onChoose }: RecruitScreenProps) {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function RecruitWorkSampleBlock({
+  sample,
+  heading,
+  testId,
+}: {
+  sample: RecruitWorkSample;
+  heading: string;
+  testId: string;
+}) {
+  return (
+    <div className="recruit-sample" data-testid={testId}>
+      <h4 className="recruit-heading">{heading}</h4>
+      <p>
+        <span className="pill">{sample.workType}</span>
+      </p>
+      <p>{sample.example}</p>
+      <p>{sample.fit}</p>
+      <p>{sample.unfit}</p>
+      {sample.note && <p className="recruit-note">{sample.note}</p>}
     </div>
   );
 }

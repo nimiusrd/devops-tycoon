@@ -25,7 +25,10 @@ import { RECRUIT_COST, ROSTER_CAP } from '../../../src/sim/member';
 import { RunEngine } from '../../../src/sim/run/engine';
 import type { RunState } from '../../../src/sim/run/types';
 import { RecruitScreen } from '../../../src/ui/RecruitScreen';
-import { recruitCandidateView } from '../../../src/render/recruitCandidateView';
+import {
+  memberWorkStyleView,
+  recruitCandidateView,
+} from '../../../src/render/recruitCandidateView';
 
 type Props = Record<string, unknown> & { children?: ReactNode };
 
@@ -101,13 +104,34 @@ describe('RecruitScreen の採用条件と見送り', () => {
     const preview = recruitCandidateView(state)!;
     const screen = mountRecruit(state);
     expect(content(screen.find('recruit-candidate'))).toContain(preview.member.name);
+    expect(content(screen.find('recruit-candidate'))).toContain(
+      String(Math.round(preview.member.stats.implementation)),
+    );
+    expect(content(screen.find('recruit-work-sample'))).toContain(preview.sample.workType);
     expect(content(screen.find('recruit-work-sample'))).toContain(preview.sample.example);
+    expect(content(screen.find('recruit-work-sample'))).toContain(preview.sample.fit);
+    expect(content(screen.find('recruit-work-sample'))).toContain(preview.sample.unfit);
     expect(content(screen.find('recruit-comparison-member'))).toContain(
       state.roster.members[0].name,
+    );
+    expect(content(screen.find('recruit-comparison-work-sample'))).toContain(
+      '在籍メンバーの仕事の型',
+    );
+    expect(content(screen.find('recruit-comparison-work-sample'))).toContain(
+      memberWorkStyleView(state.roster.members[0]).workType,
+    );
+    expect(content(screen.find('recruit-comparison-work-sample'))).toContain(
+      memberWorkStyleView(state.roster.members[0]).note ?? '',
     );
     screen.compare(state.roster.members[1].id);
     expect(content(screen.find('recruit-comparison-member'))).toContain(
       state.roster.members[1].name,
+    );
+    expect(content(screen.find('recruit-comparison-member'))).toContain(
+      String(Math.round(state.roster.members[1].stats.review)),
+    );
+    expect(content(screen.find('recruit-comparison-work-sample'))).toContain(
+      memberWorkStyleView(state.roster.members[1]).workType,
     );
     expect(content(screen.find('recruit-work-sample'))).toContain(preview.sample.example);
     expect(content(screen.find('recruit-candidate'))).toContain('成果を保証するものではありません');

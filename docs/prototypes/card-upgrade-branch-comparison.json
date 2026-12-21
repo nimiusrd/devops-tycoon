@@ -1,0 +1,1893 @@
+{
+  "conditions": {
+    "card": {
+      "defId": "copilot",
+      "name": "Copilot全員配布",
+      "focusCost": 2
+    },
+    "seeds": [1, 2, 3],
+    "horizon": 6,
+    "focus": 4,
+    "mixes": ["routine", "complex"],
+    "strategies": ["none", "level", "cheap", "specialist"],
+    "inflow": {
+      "routine": {
+        "routine": 4,
+        "complex": 1
+      },
+      "complex": {
+        "routine": 1,
+        "complex": 4
+      }
+    },
+    "restChoices": ["cheap", "specialist"],
+    "canChangeBranch": false,
+    "existingLevel": {
+      "multiplierPerLevel": 0.5,
+      "playCostDropPerLevel": 1,
+      "playCostMinimum": 1,
+      "integerBoardStandIn": true
+    },
+    "profiles": {
+      "none": {
+        "path": "none",
+        "level": 1,
+        "branch": null,
+        "playCost": 2,
+        "effects": {
+          "routineThroughput": 2,
+          "complexThroughput": 1,
+          "opsBurden": 1
+        },
+        "description": [
+          "コーディング補助 AI を全員に配布",
+          "定型タスクは特に捗る",
+          "発動コストは2。運営負担は1"
+        ]
+      },
+      "level": {
+        "path": "level",
+        "level": 2,
+        "branch": null,
+        "playCost": 1,
+        "effects": {
+          "routineThroughput": 3,
+          "complexThroughput": 2,
+          "opsBurden": 2
+        },
+        "description": ["既存強化。Lv.2 で効果を一律に伸ばす", "発動コストは1", "運営負担は2"]
+      },
+      "cheap": {
+        "path": "cheap",
+        "level": 2,
+        "branch": "cheap",
+        "playCost": 1,
+        "effects": {
+          "routineThroughput": 3,
+          "complexThroughput": 1,
+          "opsBurden": 1
+        },
+        "description": [
+          "低コスト化。定型処理を厚くし、発動コストを1にする",
+          "複雑処理は強化前のまま",
+          "運営負担は1"
+        ]
+      },
+      "specialist": {
+        "path": "specialist",
+        "level": 2,
+        "branch": "specialist",
+        "playCost": 2,
+        "effects": {
+          "routineThroughput": 1,
+          "complexThroughput": 3,
+          "opsBurden": 3
+        },
+        "description": [
+          "専門特化。複雑処理を厚くする",
+          "発動コストは2のまま。定型処理は基礎と同じ",
+          "運営負担は3"
+        ]
+      }
+    },
+    "legacy": {
+      "missingBranch": null,
+      "treatedAs": "level"
+    },
+    "baseline": {
+      "existingKey": "baselineAppliedByTeam",
+      "prototypeAlsoRecords": "baselineBranchByTeam",
+      "reason": "分岐は加算副作用をlevelだけでは決めない"
+    },
+    "fixedStrategy": true,
+    "humanPlaytest": false,
+    "samePrimaryMetric": "shipped",
+    "metrics": ["shipped", "targetShipped", "focusSpent", "opsBurden"]
+  },
+  "results": [
+    {
+      "seed": 1,
+      "mix": "routine",
+      "strategy": "none",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "none",
+        "level": 1,
+        "branch": null,
+        "shipped": 18,
+        "targetShipped": 12,
+        "routineCleared": 12,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 1,
+        "leftoverRoutine": 12,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 1,
+      "mix": "routine",
+      "strategy": "level",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "level"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "level",
+        "level": 2,
+        "branch": null,
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 18,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 2,
+        "leftoverRoutine": 6,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 1,
+      "mix": "routine",
+      "strategy": "cheap",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "cheap"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "cheap",
+        "level": 2,
+        "branch": "cheap",
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 18,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 1,
+        "leftoverRoutine": 6,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 1,
+      "mix": "routine",
+      "strategy": "specialist",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "specialist"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "specialist",
+        "level": 2,
+        "branch": "specialist",
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 3,
+        "leftoverRoutine": 18,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 1,
+      "mix": "complex",
+      "strategy": "none",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "none",
+        "level": 1,
+        "branch": null,
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 1,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 18
+      }
+    },
+    {
+      "seed": 1,
+      "mix": "complex",
+      "strategy": "level",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "level"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "level",
+        "level": 2,
+        "branch": null,
+        "shipped": 18,
+        "targetShipped": 12,
+        "routineCleared": 6,
+        "complexCleared": 12,
+        "focusSpent": 1,
+        "opsBurden": 2,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 12
+      }
+    },
+    {
+      "seed": 1,
+      "mix": "complex",
+      "strategy": "cheap",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "cheap"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "cheap",
+        "level": 2,
+        "branch": "cheap",
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 1,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 18
+      }
+    },
+    {
+      "seed": 1,
+      "mix": "complex",
+      "strategy": "specialist",
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "specialist"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "specialist",
+        "level": 2,
+        "branch": "specialist",
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 6,
+        "complexCleared": 18,
+        "focusSpent": 2,
+        "opsBurden": 3,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 6
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "routine",
+      "strategy": "none",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "none",
+        "level": 1,
+        "branch": null,
+        "shipped": 18,
+        "targetShipped": 12,
+        "routineCleared": 12,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 1,
+        "leftoverRoutine": 12,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "routine",
+      "strategy": "level",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "level"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "level",
+        "level": 2,
+        "branch": null,
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 18,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 2,
+        "leftoverRoutine": 6,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "routine",
+      "strategy": "cheap",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "cheap"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "cheap",
+        "level": 2,
+        "branch": "cheap",
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 18,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 1,
+        "leftoverRoutine": 6,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "routine",
+      "strategy": "specialist",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "specialist"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "specialist",
+        "level": 2,
+        "branch": "specialist",
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 3,
+        "leftoverRoutine": 18,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "complex",
+      "strategy": "none",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "none",
+        "level": 1,
+        "branch": null,
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 1,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 18
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "complex",
+      "strategy": "level",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "level"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "level",
+        "level": 2,
+        "branch": null,
+        "shipped": 18,
+        "targetShipped": 12,
+        "routineCleared": 6,
+        "complexCleared": 12,
+        "focusSpent": 1,
+        "opsBurden": 2,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 12
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "complex",
+      "strategy": "cheap",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "cheap"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "cheap",
+        "level": 2,
+        "branch": "cheap",
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 1,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 18
+      }
+    },
+    {
+      "seed": 2,
+      "mix": "complex",
+      "strategy": "specialist",
+      "initial": {
+        "version": 1,
+        "seed": 2,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "specialist"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "specialist",
+        "level": 2,
+        "branch": "specialist",
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 6,
+        "complexCleared": 18,
+        "focusSpent": 2,
+        "opsBurden": 3,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 6
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "routine",
+      "strategy": "none",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "none",
+        "level": 1,
+        "branch": null,
+        "shipped": 18,
+        "targetShipped": 12,
+        "routineCleared": 12,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 1,
+        "leftoverRoutine": 12,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "routine",
+      "strategy": "level",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "level"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "level",
+        "level": 2,
+        "branch": null,
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 18,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 2,
+        "leftoverRoutine": 6,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "routine",
+      "strategy": "cheap",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "cheap"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "cheap",
+        "level": 2,
+        "branch": "cheap",
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 18,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 1,
+        "leftoverRoutine": 6,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "routine",
+      "strategy": "specialist",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "routine",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "specialist"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "specialist",
+        "level": 2,
+        "branch": "specialist",
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 3,
+        "leftoverRoutine": 18,
+        "leftoverComplex": 0
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "complex",
+      "strategy": "none",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "none",
+        "level": 1,
+        "branch": null,
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 2,
+        "opsBurden": 1,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 18
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "complex",
+      "strategy": "level",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "level"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "level",
+        "level": 2,
+        "branch": null,
+        "shipped": 18,
+        "targetShipped": 12,
+        "routineCleared": 6,
+        "complexCleared": 12,
+        "focusSpent": 1,
+        "opsBurden": 2,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 12
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "complex",
+      "strategy": "cheap",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "cheap"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "cheap",
+        "level": 2,
+        "branch": "cheap",
+        "shipped": 12,
+        "targetShipped": 6,
+        "routineCleared": 6,
+        "complexCleared": 6,
+        "focusSpent": 1,
+        "opsBurden": 1,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 18
+      }
+    },
+    {
+      "seed": 3,
+      "mix": "complex",
+      "strategy": "specialist",
+      "initial": {
+        "version": 1,
+        "seed": 3,
+        "mix": "complex",
+        "phase": "rest",
+        "tick": 0,
+        "horizon": 6,
+        "focus": 4,
+        "focusSpent": 0,
+        "opsBurden": 0,
+        "teamId": "product-t0",
+        "card": {
+          "defId": "copilot",
+          "level": 1,
+          "branch": null
+        },
+        "played": false,
+        "restResolved": false,
+        "routineQueue": 0,
+        "complexQueue": 0,
+        "routineCleared": 0,
+        "complexCleared": 0,
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "upgrade",
+          "path": "specialist"
+        },
+        {
+          "type": "begin"
+        },
+        {
+          "type": "play"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "path": "specialist",
+        "level": 2,
+        "branch": "specialist",
+        "shipped": 24,
+        "targetShipped": 18,
+        "routineCleared": 6,
+        "complexCleared": 18,
+        "focusSpent": 2,
+        "opsBurden": 3,
+        "leftoverRoutine": 0,
+        "leftoverComplex": 6
+      }
+    }
+  ],
+  "split": {
+    "winnerBySeedMix": [
+      {
+        "seed": 1,
+        "mix": "routine",
+        "winner": "cheap"
+      },
+      {
+        "seed": 1,
+        "mix": "complex",
+        "winner": "specialist"
+      },
+      {
+        "seed": 2,
+        "mix": "routine",
+        "winner": "cheap"
+      },
+      {
+        "seed": 2,
+        "mix": "complex",
+        "winner": "specialist"
+      },
+      {
+        "seed": 3,
+        "mix": "routine",
+        "winner": "cheap"
+      },
+      {
+        "seed": 3,
+        "mix": "complex",
+        "winner": "specialist"
+      }
+    ],
+    "cheapBeatsSpecialist": [
+      {
+        "seed": 1,
+        "mix": "routine"
+      },
+      {
+        "seed": 2,
+        "mix": "routine"
+      },
+      {
+        "seed": 3,
+        "mix": "routine"
+      }
+    ],
+    "specialistBeatsCheap": [
+      {
+        "seed": 1,
+        "mix": "complex"
+      },
+      {
+        "seed": 2,
+        "mix": "complex"
+      },
+      {
+        "seed": 3,
+        "mix": "complex"
+      }
+    ]
+  }
+}

@@ -160,7 +160,9 @@ describe('採用候補と仕事の例', () => {
       expect(text).not.toMatch(HIDDEN_PERFORMANCE);
       expect(style.fit.startsWith('向き:')).toBe(true);
       expect(style.unfit.startsWith('不向き:')).toBe(true);
-      expect(style.unfit).toContain(`スタミナ上限${member.staminaMax}`);
+      expect(style.note).toBe(`スタミナ上限${member.staminaMax}。`);
+      expect(style.unfit).not.toContain(`スタミナ上限${member.staminaMax}`);
+      expect(style.unfit).not.toMatch(/手戻りが減る|経験値が伸びやすい|文書を積む/);
       const strongest = strongestKeys(member.stats);
       if (strongest.length === 1) {
         const label =
@@ -177,5 +179,25 @@ describe('採用候補と仕事の例', () => {
         expect(style.fit).toContain(getTrait(traitId)!.name);
       }
     }
+  });
+
+  it('能力が同値の在籍メンバーでは相対的な高低を作らない', () => {
+    const member = createMember(STARTER_ARCHETYPES[0], '同値', 'eq');
+    member.stats = { implementation: 44, review: 44, aiMastery: 44 };
+    const style = memberWorkStyleView(member);
+    expect(style.workType).toBe('能力が近い型');
+    expect(style.example).toContain('3能力とも同程度');
+    expect(style.example).not.toContain('突出した能力はない');
+    expect(style.fit).toContain('配置は能力値だけでは決めない');
+    expect(style.unfit).toBe('不向き: 能力値だけでは特定の配置を外す根拠がない。');
+    expect(style.unfit).not.toContain('相対的に低い');
+    expect(style.note).toBe(`スタミナ上限${member.staminaMax}。`);
+
+    member.stats = { implementation: 50, review: 40, aiMastery: 40 };
+    const tiedLow = memberWorkStyleView(member);
+    expect(tiedLow.example).toContain('実装力50が3能力の中で最も高い');
+    expect(tiedLow.unfit).toMatch(/レビュー力40とAI習熟40|AI習熟40とレビュー力40/);
+    expect(tiedLow.unfit).toContain('同程度に低い');
+    expect(tiedLow.unfit).not.toContain('相対的に低い');
   });
 });

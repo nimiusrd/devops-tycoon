@@ -10,6 +10,7 @@ export interface RecruitWorkSample {
   fit: string;
   unfit: string;
   placement: string;
+  note?: string;
 }
 
 const STAT_LABEL: Record<keyof MemberStats, string> = {
@@ -18,8 +19,14 @@ const STAT_LABEL: Record<keyof MemberStats, string> = {
   aiMastery: 'AI習熟',
 };
 
-function sample(workType: string, example: string, fit: string, unfit: string): RecruitWorkSample {
-  return { workType, example, fit, unfit, placement: `${fit}${unfit}` };
+function sample(
+  workType: string,
+  example: string,
+  fit: string,
+  unfit: string,
+  note?: string,
+): RecruitWorkSample {
+  return { workType, example, fit, unfit, placement: `${fit}${unfit}`, ...(note ? { note } : {}) };
 }
 
 export const RECRUIT_WORK_SAMPLES: Record<string, RecruitWorkSample> = {
@@ -55,18 +62,23 @@ function rankedStats(stats: MemberStats): { key: keyof MemberStats; value: numbe
     .sort((left, right) => right.value - left.value || left.key.localeCompare(right.key));
 }
 
-function traitCostNotes(member: Pick<Member, 'traits'>): string[] {
+function traitNotes(member: Pick<Member, 'traits'>): { costs: string[]; benefits: string[] } {
   const modifiers = foldTraitModifiers(member.traits);
-  const notes: string[] = [];
-  if (modifiers.reviewLoadMul < 1) notes.push('レビュー負荷が増える');
-  if (modifiers.staminaMaxMul < 1) notes.push('スタミナ上限が低い');
-  if (modifiers.staminaDrainMul > 1) notes.push('スタミナ消費が大きい');
-  if (modifiers.docPerSprint > 0) notes.push('在籍中に文書を積む');
-  if (modifiers.aiReworkAdd < 0) notes.push('AIを配ると手戻りが減る');
-  if (modifiers.xpMul > 1) notes.push('経験値が伸びやすい');
-  if (modifiers.implMul > 1) notes.push('実装の出力が多い');
-  if (modifiers.reviewMul > 1) notes.push('レビュー寄与が大きい');
-  return notes;
+  const costs: string[] = [];
+  const benefits: string[] = [];
+  if (modifiers.reviewLoadMul < 1) costs.push('レビュー負荷が増える');
+  if (modifiers.staminaMaxMul < 1) costs.push('スタミナ上限が低い');
+  if (modifiers.staminaDrainMul > 1) costs.push('スタミナ消費が大きい');
+  if (modifiers.docPerSprint > 0) benefits.push('在籍中に文書を積む');
+  if (modifiers.aiReworkAdd < 0) benefits.push('AIを配ると手戻りが減る');
+  if (modifiers.xpMul > 1) benefits.push('経験値が伸びやすい');
+  if (modifiers.implMul > 1) benefits.push('実装の出力が多い');
+  if (modifiers.reviewMul > 1) benefits.push('レビュー寄与が大きい');
+  return { costs, benefits };
+}
+
+function labeledStats(stats: MemberStats, keys: (keyof MemberStats)[]): string {
+  return keys.map((key) => `${STAT_LABEL[key]}${Math.round(stats[key])}`).join('と');
 }
 
 /** 在籍メンバーの現在能力・traitから、比較用の仕事の型を組み立てる。隠れ性能は足さない。 */
@@ -76,7 +88,12 @@ export function memberWorkStyleView(
   const ranked = rankedStats(member.stats);
   const strongest = ranked[0];
   const weakest = ranked[ranked.length - 1];
-  const uniqueStrongest = ranked.filter((item) => item.value === strongest.value).length === 1;
+  const strongestKeys = ranked
+    .filter((item) => item.value === strongest.value)
+    .map((item) => item.key);
+  const weakestKeys = ranked.filter((item) => item.value === weakest.value).map((item) => item.key);
+  const allEqual = strongest.value === weakest.value;
+  const uniqueStrongest = strongestKeys.length === 1;
   const workType = uniqueStrongest
     ? strongest.key === 'review'
       ? 'レビューを軸にする型'
@@ -84,20 +101,31 @@ export function memberWorkStyleView(
         ? 'AI習熟を軸にする型'
         : '実装を軸にする型'
     : '能力が近い型';
-  const example = uniqueStrongest
-    ? `${STAT_LABEL[strongest.key]}${Math.round(strongest.value)}が3能力の中で最も高い。`
-    : `実装力${Math.round(member.stats.implementation)}・レビュー力${Math.round(member.stats.review)}・AI習熟${Math.round(member.stats.aiMastery)}で、突出した能力はない。`;
-  const fitLane =
-    uniqueStrongest && strongest.key === 'review' ? 'レビュー担当' : 'コーディング担当';
+  const example = allEqual
+    ? `実装力${Math.round(member.stats.implementation)}・レビュー力${Math.round(member.stats.review)}・AI習熟${Math.round(member.stats.aiMastery)}で、3能力とも同程度。`
+    : uniqueStrongest
+      ? `${STAT_LABEL[strongest.key]}${Math.round(strongest.value)}が3能力の中で最も高い。`
+      : `${labeledStats(member.stats, strongestKeys)}が同程度に高い。`;
+  const fitLane = !uniqueStrongest
+    ? '配置は能力値だけでは決めない'
+    : strongest.key === 'review'
+      ? 'レビュー担当'
+      : 'コーディング担当';
   const traitNames = member.traits
     .map((id) => getTrait(id)?.name)
     .filter((name): name is string => Boolean(name));
-  const costs = traitCostNotes(member);
-  const fit = `向き: ${fitLane}。${traitNames.length > 0 ? `特性は${traitNames.join('・')}。` : '特性なし。'}`;
-  const unfit = `不向き: ${STAT_LABEL[weakest.key]}${Math.round(weakest.value)}が相対的に低い。${
-    costs.length > 0 ? `${costs.join('。')}。` : ''
-  }スタミナ上限${member.staminaMax}。`;
-  return sample(workType, example, fit, unfit);
+  const { costs, benefits } = traitNotes(member);
+  const fit = `向き: ${fitLane}。${traitNames.length > 0 ? `特性は${traitNames.join('・')}。` : '特性なし。'}${
+    benefits.length > 0 ? `${benefits.join('。')}。` : ''
+  }`;
+  const unfit = allEqual
+    ? costs.length > 0
+      ? `不向き: ${costs.join('。')}。`
+      : '不向き: 能力値だけでは特定の配置を外す根拠がない。'
+    : `不向き: ${labeledStats(member.stats, weakestKeys)}が${
+        weakestKeys.length === 1 ? '相対的に低い' : '同程度に低い'
+      }。${costs.length > 0 ? `${costs.join('。')}。` : ''}`;
+  return sample(workType, example, fit, unfit, `スタミナ上限${member.staminaMax}。`);
 }
 
 export function recruitCandidateView(

@@ -89,7 +89,9 @@ for (const viewport of [
     await expect(page.getByTestId('recruit-comparison-member')).toContainText(
       state.roster.members[1].name,
     );
-    await expect(page.getByTestId('recruit-comparison-work-sample')).toContainText('仕事の例');
+    await expect(page.getByTestId('recruit-comparison-work-sample')).toContainText(
+      '在籍メンバーの仕事の型',
+    );
     await expect(candidate).toContainText(preview.sample.example);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

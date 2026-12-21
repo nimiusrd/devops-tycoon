@@ -115,7 +115,13 @@ describe('RecruitScreen の採用条件と見送り', () => {
       state.roster.members[0].name,
     );
     expect(content(screen.find('recruit-comparison-work-sample'))).toContain(
+      '在籍メンバーの仕事の型',
+    );
+    expect(content(screen.find('recruit-comparison-work-sample'))).toContain(
       memberWorkStyleView(state.roster.members[0]).workType,
+    );
+    expect(content(screen.find('recruit-comparison-work-sample'))).toContain(
+      memberWorkStyleView(state.roster.members[0]).note ?? '',
     );
     screen.compare(state.roster.members[1].id);
     expect(content(screen.find('recruit-comparison-member'))).toContain(

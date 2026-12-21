@@ -65,7 +65,11 @@ export function RecruitScreen({ state, onChoose }: RecruitScreenProps) {
               <h3 className="recruit-heading">今回の候補</h3>
               <RecruitMemberSummary member={candidate.member} />
               {candidate.sample && (
-                <RecruitWorkSampleBlock sample={candidate.sample} testId="recruit-work-sample" />
+                <RecruitWorkSampleBlock
+                  sample={candidate.sample}
+                  heading="仕事の例"
+                  testId="recruit-work-sample"
+                />
               )}
               <p className="recruit-note">
                 能力と特性をもとにした例です。成果を保証するものではありません。採用後はベンチに加わります。
@@ -93,6 +97,7 @@ export function RecruitScreen({ state, onChoose }: RecruitScreenProps) {
                     <RecruitMemberSummary member={comparison} />
                     <RecruitWorkSampleBlock
                       sample={memberWorkStyleView(comparison)}
+                      heading="在籍メンバーの仕事の型"
                       testId="recruit-comparison-work-sample"
                     />
                   </div>
@@ -150,16 +155,25 @@ export function RecruitScreen({ state, onChoose }: RecruitScreenProps) {
   );
 }
 
-function RecruitWorkSampleBlock({ sample, testId }: { sample: RecruitWorkSample; testId: string }) {
+function RecruitWorkSampleBlock({
+  sample,
+  heading,
+  testId,
+}: {
+  sample: RecruitWorkSample;
+  heading: string;
+  testId: string;
+}) {
   return (
     <div className="recruit-sample" data-testid={testId}>
-      <h4 className="recruit-heading">仕事の例</h4>
+      <h4 className="recruit-heading">{heading}</h4>
       <p>
         <span className="pill">{sample.workType}</span>
       </p>
       <p>{sample.example}</p>
       <p>{sample.fit}</p>
       <p>{sample.unfit}</p>
+      {sample.note && <p className="recruit-note">{sample.note}</p>}
     </div>
   );
 }

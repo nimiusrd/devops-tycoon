@@ -26,7 +26,7 @@ describe('スプリントティッカーの効果と履歴', () => {
     ).toEqual({
       key: '12:intervention:pairReview:0,3',
       icon: 'pairReview',
-      text: 'ペアレビュー: PR2件処理 / AIリテラシー +2 / 集中力 +2',
+      text: 'ペアレビュー: PR #0・#3 を処理 / AIリテラシー +2 / 集中力 +2',
       tone: 'info',
     });
   });
@@ -49,7 +49,7 @@ describe('スプリントティッカーの効果と履歴', () => {
     ).toEqual({
       key: '13:intervention:splitPr:0',
       icon: 'splitPr',
-      text: 'PR分割: 1件に適用 / 追加シニアHP -1 / 士気 -2',
+      text: 'PR分割: PR #0 を分割 / 追加シニアHP -1 / 士気 -2',
       tone: 'warn',
     });
   });

@@ -33,14 +33,14 @@ describe('介入結果の出来事表示（#536）', () => {
       ...successFeedback(reviewedEffect),
       resourceChanges: { focus: -3, seniorHp: -4.5, morale: 0, aiLiteracy: 0 },
     });
-    expect(row.text).toBe('割り込みレビュー: PR2件処理 / シニアHP -4.5 / 集中力 -3');
+    expect(row.text).toBe('割り込みレビュー: PR #3・#4 を処理 / シニアHP -4.5 / 集中力 -3');
     expect(row.text).not.toMatch(/出荷|完了|炎上.*減/);
     expect(row.tone).toBe('warn');
   });
 
   it('同期差分がない記録は HP の追加コストを総消費として表示しない', () => {
     expect(formatInterventionFeedback(successFeedback(reviewedEffect)).text).toBe(
-      '割り込みレビュー: PR2件処理 / 追加シニアHP -0.5 / 集中力 -3',
+      '割り込みレビュー: PR #3・#4 を処理 / 追加シニアHP -0.5 / 集中力 -3',
     );
   });
 
@@ -49,6 +49,7 @@ describe('介入結果の出来事表示（#536）', () => {
       ...successFeedback({
         actionId: 'pairReview',
         reviewedCount: 2,
+        affectedTaskIds: [3, 4],
         literacyGain: 2,
         focusCost: 2,
         gaugeGain: 0.2,
@@ -56,7 +57,7 @@ describe('介入結果の出来事表示（#536）', () => {
       resourceChanges: { focus: -2, seniorHp: -1.5, morale: 0, aiLiteracy: 0.4 },
     });
     expect(row.text).toBe(
-      'ペアレビュー: PR2件処理 / シニアHP -1.5 / AIリテラシー +0.4 / 集中力 -2',
+      'ペアレビュー: PR #3・#4 を処理 / シニアHP -1.5 / AIリテラシー +0.4 / 集中力 -2',
     );
     expect(row.text).not.toContain('AIリテラシー +2');
   });
@@ -66,7 +67,7 @@ describe('介入結果の出来事表示（#536）', () => {
       ...successFeedback(reviewedEffect),
       resourceChanges: { focus: 0, seniorHp: 0, morale: 0, aiLiteracy: 0 },
     });
-    expect(row.text).toBe('割り込みレビュー: PR2件処理');
+    expect(row.text).toBe('割り込みレビュー: PR #3・#4 を処理');
     expect(row.tone).toBe('info');
   });
 
@@ -88,7 +89,7 @@ describe('介入結果の出来事表示（#536）', () => {
       resourceChanges: { focus: 1, seniorHp: 0.5, morale: 0.3, aiLiteracy: 0.4 },
     });
     expect(row.text).toBe(
-      '割り込みレビュー: PR2件処理 / シニアHP +0.5 / 士気 +0.3 / AIリテラシー +0.4 / 集中力 +1',
+      '割り込みレビュー: PR #3・#4 を処理 / シニアHP +0.5 / 士気 +0.3 / AIリテラシー +0.4 / 集中力 +1',
     );
   });
 
@@ -109,8 +110,8 @@ describe('介入結果の出来事表示（#536）', () => {
   });
 
   it.each([
-    ['splitPr', 'PR1件分割'],
-    ['assignTask', '1件差配'],
+    ['splitPr', 'PR #7 を分割'],
+    ['assignTask', 'PR #7 を差配'],
   ] as const)('%s は適用された件数だけを表示する', (actionId, result) => {
     expect(
       formatInterventionFeedback(
@@ -274,6 +275,140 @@ describe('緊急対応で実際に鎮火した案件（#682）', () => {
   });
 });
 
+describe('介入が実際に処理した対象の識別（#682）', () => {
+  it('割り込みレビューは処理したIDだけを示し、同じ盤面の出荷済み案件を成果へ加えない', () => {
+    const org = createOrgState('default', true);
+    const sprint = makeSprint(org, [makeTask(3), makeTask(4), makeTask(88, { lane: 'done' })]);
+    const outcome = applyAction('interruptReview', sprint, org, () => 0.5, 10);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.effect?.affectedTaskIds).toEqual([3, 4]);
+    const row = formatInterventionFeedback({
+      id: 'interruptReview',
+      outcome,
+      nonce: 1,
+      previousEvents: [],
+    });
+    const history = formatSprintEvent({
+      tick: 10,
+      kind: 'intervention',
+      effect: outcome.effect!,
+      combo: sprint.metrics.combo,
+    });
+    for (const view of [row, history]) {
+      expect(view.text).toContain('PR #3・#4 を処理');
+      expect(view.text).not.toMatch(/#88\b|出荷|納品|期限|機能|完了/);
+    }
+  });
+
+  it('分割と差配は適用した対象IDと直接結果だけを示す', () => {
+    const org = createOrgState('default', true);
+    const splitSprint = makeSprint(org, [
+      makeTask(7, { lane: 'coding', progress: 0.5 }),
+      makeTask(88, { lane: 'done' }),
+    ]);
+    const split = applyAction('splitPr', splitSprint, org, () => 0.5, 10);
+    expect(split.effect?.affectedTaskIds).toEqual([7]);
+    expect(
+      formatInterventionFeedback({
+        id: 'splitPr',
+        outcome: split,
+        nonce: 1,
+        previousEvents: [],
+      }).text,
+    ).toContain('PR #7 を分割');
+
+    const assignOrg = createOrgState('default', true);
+    const assignSprint = makeSprint(assignOrg, [
+      makeTask(9, { lane: 'coding', progress: 0.2 }),
+      makeTask(88, { lane: 'done' }),
+    ]);
+    const assigned = applyAction('assignTask', assignSprint, assignOrg, () => 0.5, 10);
+    expect(assigned.effect?.affectedTaskIds).toEqual([9]);
+    const assignRow = formatInterventionFeedback({
+      id: 'assignTask',
+      outcome: assigned,
+      nonce: 2,
+      previousEvents: [],
+    });
+    expect(assignRow.text).toContain('PR #9 を差配');
+    expect(assignRow.text).not.toMatch(/#88\b|出荷|期限|完了/);
+  });
+
+  it('対象IDが欠落した旧記録は件数だけを示し、識別成功を補わない', () => {
+    const row = formatInterventionFeedback(
+      successFeedback({
+        actionId: 'interruptReview',
+        reviewedCount: 2,
+        hpCost: 0.5,
+        focusCost: 3,
+        gaugeGain: 0.34,
+      }),
+    );
+    expect(row.text).toContain('PR2件処理');
+    expect(row.text).not.toMatch(/PR #|出荷|期限|完了/);
+  });
+
+  it.each([
+    { reviewedCount: 2, affectedTaskIds: [3] },
+    { reviewedCount: 2, affectedTaskIds: [3, -1] },
+    { reviewedCount: 2, affectedTaskIds: [3, 1.5] },
+  ])('部分記録や不正ID $affectedTaskIds では対象識別の成功を出さない', (partial) => {
+    const effect: InterventionEffect = {
+      actionId: 'interruptReview',
+      hpCost: 0.5,
+      focusCost: 3,
+      gaugeGain: 0.34,
+      ...partial,
+    };
+    for (const view of [
+      formatInterventionFeedback(successFeedback(effect)),
+      formatSprintEvent({ tick: 1, kind: 'intervention', effect, combo: 0 }),
+    ]) {
+      expect(view.text).toContain('PR2件処理');
+      expect(view.text).not.toMatch(/PR #|を処理|出荷|期限|完了/);
+    }
+  });
+
+  it.each(['no-target', 'no-focus', 'cooldown', 'complete', 'paused'] as const)(
+    '失敗 %s に対象IDが混ざっても成功表示を出さない',
+    (reason) => {
+      const row = formatInterventionFeedback({
+        id: 'interruptReview',
+        outcome: { ok: false, reason, effect: reviewedEffect },
+        nonce: 1,
+        previousEvents: [],
+      });
+      expect(row.text).not.toMatch(/PR #|を処理|件処理|実行完了/);
+      expect(row.tone).toBe('warn');
+    },
+  );
+
+  it('連続するレビュー介入は最新の実対象へ更新し、新しい延焼はその結果より優先する', () => {
+    const first: SprintEvent = {
+      tick: 1,
+      kind: 'intervention',
+      effect: reviewedEffect,
+      combo: 1,
+    };
+    const next: InterventionEffect = {
+      ...reviewedEffect,
+      reviewedCount: 1,
+      affectedTaskIds: [42],
+    };
+    const events: SprintEvent[] = [
+      first,
+      { tick: 1, kind: 'intervention', effect: next, combo: 1 },
+    ];
+    const feedback = successFeedback(next, [first], 2);
+    expect(formatSprintTickerRows(events, feedback)[0].text).toContain('PR #42 を処理');
+    events.push({ tick: 2, kind: 'spread', taskId: 7, debtGain: 3, moraleCost: 2 });
+    const rows = formatSprintTickerRows(events, feedback);
+    expect(rows[0].text).toContain('延焼!');
+    expect(rows[1].text).toContain('PR #42 を処理');
+    expect(rows.filter((row) => row.text.includes('PR #42'))).toHaveLength(1);
+  });
+});
+
 describe('保持中の介入結果と重要イベントの優先順位（#536）', () => {
   it('通常の履歴が増えても結果を先頭に保持し、成功ログを重複させない', () => {
     const intervention: SprintEvent = {
@@ -285,7 +420,7 @@ describe('保持中の介入結果と重要イベントの優先順位（#536）
     const events: SprintEvent[] = [intervention, { tick: 9, kind: 'contain', taskId: 7, combo: 1 }];
     const rows = formatSprintTickerRows(events, successFeedback(reviewedEffect));
     expect(rows).toHaveLength(2);
-    expect(rows[0].text).toContain('PR2件処理 / 追加シニアHP -0.5');
+    expect(rows[0].text).toContain('PR #3・#4 を処理 / 追加シニアHP -0.5');
     expect(rows[1].text).toContain('鎮火成功');
     expect(rows.filter((row) => row.text.includes('割り込みレビュー'))).toHaveLength(1);
   });
@@ -308,7 +443,7 @@ describe('保持中の介入結果と重要イベントの優先順位（#536）
     ];
     const rows = formatSprintTickerRows(events, successFeedback(reviewedEffect));
     expect(rows[0].text).toContain('点火!');
-    expect(rows[1].text).toContain('PR2件処理');
+    expect(rows[1].text).toContain('PR #3・#4 を処理');
   });
 
   it('同じ tick・タスク・原因の再点火でも新しい点火を即優先する', () => {
@@ -366,7 +501,7 @@ describe('保持中の介入結果と重要イベントの優先順位（#536）
     expect(formatSprintTickerRows([oldFire], oldFeedback)[0].key).toBe('outcome:1');
     const rows = formatSprintTickerRows([oldFire], successFeedback(nextEffect, [oldFire], 2));
     expect(rows[0].key).toBe('outcome:2');
-    expect(rows[0].text).toContain('1件差配');
+    expect(rows[0].text).toContain('PR #7 を差配');
     expect(rows.some((row) => row.key === 'outcome:1')).toBe(false);
   });
 

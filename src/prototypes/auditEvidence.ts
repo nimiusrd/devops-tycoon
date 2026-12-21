@@ -114,7 +114,11 @@ function acceptEvidence(state: AuditState, item: AuditEvidenceItem) {
   return true;
 }
 
-export function createAuditEvidence(seed: string, board: AuditBoard): AuditState {
+export function createAuditEvidence(
+  seed: string,
+  board: AuditBoard,
+  requiredPerKind = REQUIRED,
+): AuditState {
   const spec = BOARDS[board];
   return {
     version: 1,
@@ -126,8 +130,8 @@ export function createAuditEvidence(seed: string, board: AuditBoard): AuditState
     capacity: CAPACITY,
     shipPerCapacity: spec.shipPerCapacity,
     rushCost: spec.rushCost,
-    requiredReview: REQUIRED,
-    requiredPrevention: REQUIRED,
+    requiredReview: requiredPerKind,
+    requiredPrevention: requiredPerKind,
     strategy: null,
     shipped: 0,
     rushSpent: 0,
@@ -163,7 +167,11 @@ function applyWork(state: AuditState): AuditState {
 function applyAudit(state: AuditState): AuditState {
   const next = structuredClone(state);
   for (const item of next.evidence) acceptEvidence(next, item);
-  for (const kind of missingKinds(next)) {
+  while (true) {
+    const missing = missingKinds(next);
+    if (missing.length === 0) break;
+    const kind = missing[0];
+    if (!kind) break;
     const item = createEvidence(next, kind, 'rush');
     acceptEvidence(next, item);
     next.rushSpent += next.rushCost;
@@ -227,8 +235,13 @@ export function chooseAuditAction(state: AuditState, strategy: AuditStrategy): A
   return { type: 'audit' };
 }
 
-function runAudit(seed: string, board: AuditBoard, strategy: AuditStrategy) {
-  const initial = createAuditEvidence(seed, board);
+function runAudit(
+  seed: string,
+  board: AuditBoard,
+  strategy: AuditStrategy,
+  requiredPerKind = REQUIRED,
+) {
+  const initial = createAuditEvidence(seed, board, requiredPerKind);
   let state = initial;
   let guard = 0;
   while (state.tick < state.horizon) {
@@ -249,6 +262,77 @@ export function compareAuditEvidence(seed = 'RI-254') {
       ...runAudit(seed, board, strategy),
     })),
   );
+}
+
+function preferenceOf(recordScore: number, shipScore: number) {
+  if (recordScore === shipScore) return 'tie' as const;
+  return recordScore > shipScore ? ('record' as const) : ('ship' as const);
+}
+
+/**
+ * 初回と同じ2盤面の上で、証拠の必要数だけを種類ごとに2へ上げる。
+ * 固定戦略の再計算であり、人間のプレイ評価ではない。初回の必要数1の表は再計算しない。
+ */
+export function compareAuditEvidenceRequired(seed = 'RI-254', requiredPerKind = 2) {
+  const rows = (['forecast', 'crunch'] as const).flatMap((board) =>
+    (['record', 'ship'] as const).map((strategy) => ({
+      board,
+      strategy,
+      requiredPerKind,
+      ...runAudit(seed, board, strategy, requiredPerKind),
+    })),
+  );
+  const boards = (['forecast', 'crunch'] as const).map((board) => {
+    const record = rows.find((row) => row.board === board && row.strategy === 'record');
+    const ship = rows.find((row) => row.board === board && row.strategy === 'ship');
+    if (!record || !ship) throw new Error(`board ${board}`);
+    const opportunityCost = ship.result.shipped - record.result.shipped;
+    const rushCostPaid = ship.result.rushSpent;
+    return {
+      board,
+      recordScore: record.result.score,
+      shipScore: ship.result.score,
+      opportunityCost,
+      rushCostPaid,
+      opportunityExceedsRush: opportunityCost > rushCostPaid,
+      preference: preferenceOf(record.result.score, ship.result.score),
+      record: {
+        initial: record.initial,
+        inputs: record.inputs,
+        result: record.result,
+      },
+      ship: {
+        initial: ship.initial,
+        inputs: ship.inputs,
+        result: ship.result,
+      },
+    };
+  });
+  const forecast = boards.find((row) => row.board === 'forecast');
+  if (!forecast) throw new Error('forecast board');
+  return {
+    conditions: {
+      seed,
+      requiredPerKind,
+      capacity: CAPACITY,
+      boards: {
+        forecast: BOARDS.forecast,
+        crunch: BOARDS.crunch,
+      },
+      score: 'shipped - rushSpent',
+      opportunityCost: 'ship戦略の出荷額 - record戦略の出荷額',
+      fixedStrategies: true,
+      humanPlaytest: false,
+      repeatedFirstComparison: false,
+      productionIntegration: false,
+      provesSecurityAudit: false,
+      debtQualityGate: 'kept' as const,
+      qualityUsed: false,
+    },
+    boards,
+    forecastOpportunityExceedsRush: forecast.opportunityExceedsRush,
+    forecastPreference: forecast.preference,
+  };
 }
 
 function preview(state: AuditState, strategy: AuditStrategy) {

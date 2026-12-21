@@ -2,6 +2,7 @@
 
 export type InterruptBoard = 'slack' | 'cramped';
 export type InterruptStrategy = 'accept' | 'decline';
+export type InterruptFactor = 'interruptValue' | 'bonus';
 export type InterruptInput =
   { type: 'view' } | { type: 'accept' } | { type: 'decline' } | { type: 'work' };
 
@@ -11,6 +12,11 @@ export interface InterruptPeriod {
   interruptCleared: number;
   plannedCleared: number;
   value: number;
+}
+
+export interface InterruptCoefficients {
+  interruptValue: number;
+  bonus: number;
 }
 
 export interface InterruptState {
@@ -46,6 +52,18 @@ const INTERRUPT_VALUE = 3;
 const BONUS = 14;
 const TRUST_COST = 6;
 const WORK_TICKS: Record<InterruptBoard, number> = { slack: 3, cramped: 2 };
+const BASELINE_COEFFICIENTS: InterruptCoefficients = {
+  interruptValue: INTERRUPT_VALUE,
+  bonus: BONUS,
+};
+const SENSITIVITY_LEVELS = {
+  interruptValue: [0, 2, 3, 4, 5, 6],
+  bonus: [0, 6, 8, 10, 14, 18],
+} as const;
+
+function assertNonNegativeSafeInteger(value: number, label: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error(`${label}は0以上の安全な整数`);
+}
 
 function scoreOf(state: InterruptState): number {
   return state.value - state.trust;
@@ -67,7 +85,15 @@ function pushPeriod(
   state.tick += 1;
 }
 
-export function createCustomerInterrupt(seed: string, board: InterruptBoard): InterruptState {
+export function createCustomerInterrupt(
+  seed: string,
+  board: InterruptBoard,
+  coefficients: Partial<InterruptCoefficients> = {},
+): InterruptState {
+  const interruptValue = coefficients.interruptValue ?? INTERRUPT_VALUE;
+  const bonus = coefficients.bonus ?? BONUS;
+  assertNonNegativeSafeInteger(interruptValue, '割り込み価値');
+  assertNonNegativeSafeInteger(bonus, '完了ボーナス');
   return {
     version: 1,
     seed,
@@ -82,8 +108,8 @@ export function createCustomerInterrupt(seed: string, board: InterruptBoard): In
     interruptTotal: INTERRUPT_TOTAL,
     interruptLeft: INTERRUPT_TOTAL,
     interruptDone: 0,
-    interruptValue: INTERRUPT_VALUE,
-    bonus: BONUS,
+    interruptValue,
+    bonus,
     bonusPaid: false,
     trustCost: TRUST_COST,
     trust: 0,
@@ -160,8 +186,13 @@ export function chooseInterruptAction(
   return { type: 'work' };
 }
 
-function runInterrupt(seed: string, board: InterruptBoard, strategy: InterruptStrategy) {
-  const initial = createCustomerInterrupt(seed, board);
+function runInterrupt(
+  seed: string,
+  board: InterruptBoard,
+  strategy: InterruptStrategy,
+  coefficients: Partial<InterruptCoefficients> = {},
+) {
+  const initial = createCustomerInterrupt(seed, board, coefficients);
   let state = initial;
   let guard = 0;
   while (state.tick < state.horizon) {
@@ -182,6 +213,62 @@ export function compareCustomerInterrupts(seed = 'RI-246') {
       ...runInterrupt(seed, board, strategy),
     })),
   );
+}
+
+/** 要因を一つずつ変え、同一初期状態の固定戦略を比較する。人間評価ではない。 */
+export function compareCustomerInterruptSensitivity(seed = 'RI-246') {
+  const results = (['interruptValue', 'bonus'] as const).flatMap((factor) =>
+    SENSITIVITY_LEVELS[factor].flatMap((level) =>
+      (['slack', 'cramped'] as const).map((board) => {
+        const coefficients = { ...BASELINE_COEFFICIENTS, [factor]: level };
+        const initial = createCustomerInterrupt(seed, board, coefficients);
+        const outcomes = (['accept', 'decline'] as const).map((strategy) => ({
+          strategy,
+          ...runInterrupt(seed, board, strategy, coefficients),
+        }));
+        const [accept, decline] = outcomes;
+        const scoreGap = accept.result.score - decline.result.score;
+        return {
+          factor,
+          level,
+          board,
+          coefficients,
+          initial,
+          outcomes: outcomes.map(({ strategy, inputs, result }) => ({
+            strategy,
+            inputs,
+            result,
+          })),
+          comparison: {
+            winner: scoreGap === 0 ? 'tie' : scoreGap > 0 ? 'accept' : 'decline',
+            scoreGap,
+            acceptScore: accept.result.score,
+            declineScore: decline.result.score,
+            acceptBonusPaid: accept.result.bonusPaid,
+            declineBonusPaid: decline.result.bonusPaid,
+            acceptPlannedDone: accept.result.plannedDone,
+            declinePlannedDone: decline.result.plannedDone,
+          },
+        };
+      }),
+    ),
+  );
+  return {
+    seed,
+    metric: 'processed-value-minus-trust-cost',
+    humanPlay: false,
+    adaptive: false,
+    baseline: { ...BASELINE_COEFFICIENTS },
+    fixed: {
+      capacity: CAPACITY,
+      plannedTotal: PLANNED_TOTAL,
+      plannedValue: PLANNED_VALUE,
+      interruptTotal: INTERRUPT_TOTAL,
+      trustCost: TRUST_COST,
+      workTicks: { ...WORK_TICKS },
+    },
+    results,
+  };
 }
 
 function preview(state: InterruptState, strategy: InterruptStrategy) {

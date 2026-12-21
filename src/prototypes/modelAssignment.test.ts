@@ -4,10 +4,12 @@ import {
   baselineModelRules,
   canAffordModel,
   chooseModelAction,
+  compareModelDefectCostJoint,
   compareModelFactorReversals,
   compareModelStrategies,
   createModelBoard,
   createModelPrototype as create,
+  modelJointRuns,
   summarizeModel,
   viewModel,
   type ModelRules,
@@ -15,6 +17,7 @@ import {
 } from './modelAssignment';
 import comparison from '../../docs/prototypes/model-assignment-comparison.json';
 import factors from '../../docs/prototypes/model-assignment-factor-comparison.json';
+import joint from '../../docs/prototypes/model-assignment-joint-comparison.json';
 
 describe('RI-189 モデルの使い分け', () => {
   it('割当は対象仕事の速度・利用費・欠陥へ一貫して反映され、次の仕事には移る', () => {
@@ -562,5 +565,121 @@ describe('RI-189 要因の反転', () => {
     expect(replayed.budget).toBe(16);
     expect(replayed.spent).toBe(2);
     expect(replayed).toEqual(apply(started, { type: 'tick' }, baselineModelRules));
+  });
+});
+
+describe('RI-189 欠陥と利用費の同時比較', () => {
+  it('欠陥と利用費を同時に動かし、一要因の反転が残る位置を再計算できる', () => {
+    const data = compareModelDefectCostJoint();
+    expect(data).toEqual(joint);
+    expect(data.conditions).toMatchObject({
+      seed: 'RI-189',
+      fixedStrategies: true,
+      humanPlaytest: false,
+      normalRun: false,
+      repeatedFirstComparison: false,
+      repeatedFactorComparison: false,
+      productionAdoption: false,
+    });
+    expect(data.conditions.scenarios.map((row) => row.scenario)).toEqual(['hard', 'mixed']);
+    expect(data.singleAxisRemain.hardDefect9to10.atPreciseCosts).toEqual([2, 4]);
+    expect(data.singleAxisRemain.mixedCost0to1.atDefectPenalties).toEqual([9, 10, 12]);
+    expect(
+      data.hardDefectReversals.map((item) => [
+        item.held.value,
+        item.before.parameter,
+        item.before.preference,
+        item.after.parameter,
+        item.after.preference,
+      ]),
+    ).toEqual([
+      [0, 0, 'fast', 6, 'precise'],
+      [1, 6, 'fast', 9, 'precise'],
+      [2, 9, 'fast', 10, 'precise'],
+      [3, 6, 'fast', 9, 'tie'],
+      [3, 9, 'tie', 10, 'precise'],
+      [4, 9, 'fast', 10, 'precise'],
+      [5, 12, 'fast', 16, 'precise'],
+      [6, 12, 'fast', 16, 'precise'],
+    ]);
+    expect(
+      data.mixedCostReversals.map((item) => [
+        item.held.value,
+        item.before.parameter,
+        item.before.preference,
+        item.after.parameter,
+        item.after.preference,
+      ]),
+    ).toEqual([
+      [9, 0, 'precise', 1, 'fast'],
+      [10, 0, 'precise', 1, 'fast'],
+      [12, 0, 'precise', 1, 'fast'],
+      [16, 1, 'precise', 2, 'fast'],
+      [17, 1, 'precise', 2, 'tie'],
+      [17, 2, 'tie', 3, 'fast'],
+      [18, 2, 'precise', 3, 'fast'],
+    ]);
+    const baseline = data.grid.find((cell) => cell.defectPenalty === 12 && cell.preciseCost === 2);
+    expect(baseline?.scenarios.hard.preference).toBe('precise');
+    expect(baseline?.scenarios.mixed.preference).toBe('fast');
+    expect(baseline?.scenarios.hard).toMatchObject({
+      fast: { result: { netValue: 12 } },
+      precise: { result: { netValue: 20 } },
+    });
+    expect(baseline?.scenarios.mixed).toMatchObject({
+      fast: { result: { netValue: 20 } },
+      precise: { result: { netValue: 15 } },
+    });
+    const cheapPrecise = data.grid.find(
+      (cell) => cell.defectPenalty === 12 && cell.preciseCost === 0,
+    );
+    expect(cheapPrecise?.scenarios.mixed.preference).toBe('precise');
+    expect(cheapPrecise?.scenarios.hard.preference).toBe('precise');
+    const mildDefect = data.grid.find((cell) => cell.defectPenalty === 9 && cell.preciseCost === 2);
+    expect(mildDefect?.scenarios.hard.preference).toBe('fast');
+    expect(changedKeys(baseline!.rules)).toEqual([]);
+    for (const cell of data.grid) {
+      expect(
+        changedKeys(cell.rules).every((key) => key === 'defectPenalty' || key === 'preciseCost'),
+      ).toBe(true);
+      expect(cell.rules.fastCost).toBe(1);
+      expect(cell.rules.simpleReview).toBe(3);
+      expect(cell.rules.budgetRecovery).toBe(0);
+    }
+  });
+
+  it('同時比較の入力を再生すると差引が一致し、基準セルは要因比較の基準と揃う', () => {
+    const data = compareModelDefectCostJoint();
+    const factor = compareModelFactorReversals();
+    const factorHard = factor.sweeps.defectPenalty
+      .find((item) => item.parameter === '12')
+      ?.scenarios.find((item) => item.scenario === 'hard');
+    const factorMixed = factor.sweeps.preciseCost
+      .find((item) => item.parameter === '2')
+      ?.scenarios.find((item) => item.scenario === 'mixed');
+    const baseline = data.grid.find((cell) => cell.defectPenalty === 12 && cell.preciseCost === 2);
+    expect(baseline?.scenarios.hard.fast).toEqual(factorHard?.fast);
+    expect(baseline?.scenarios.hard.precise).toEqual(factorHard?.precise);
+    expect(baseline?.scenarios.mixed.fast).toEqual(factorMixed?.fast);
+    expect(baseline?.scenarios.mixed.precise).toEqual(factorMixed?.precise);
+    for (const item of modelJointRuns(data)) {
+      let state = create(data.conditions.seed, item.scenario);
+      for (const input of item.run.inputs) {
+        const previous = state;
+        const before = structuredClone(state);
+        expect(chooseModelAction(state, item.strategy, item.rules)).toEqual(input);
+        state = apply(state, input, item.rules);
+        const restored = apply(JSON.parse(JSON.stringify(before)), input, item.rules);
+        expect(previous).toEqual(before);
+        expect(restored).toEqual(state);
+        expect(state.spent).toBeLessThanOrEqual(state.budget);
+        expect(state.jobs.reduce((sum, job) => sum + (job.shipped ?? 0), 0)).toBe(
+          state.shippedValue,
+        );
+      }
+      expect(summarizeModel(state)).toEqual(item.run.result);
+      expect(state.inputs).toEqual(item.run.inputs);
+      expect(apply(state, { type: 'tick' }, item.rules)).toBe(state);
+    }
   });
 });

@@ -309,7 +309,11 @@ export function compareModelStrategies(seed: string) {
 
 const FACTOR_SEED = 'RI-189';
 const FACTOR_SCENARIOS: ModelScenario[] = ['volume', 'hard', 'mixed', 'broke'];
+const PRECISE_COST_LEVELS = [0, 1, 2, 3, 4, 5, 6] as const;
+const DEFECT_PENALTY_LEVELS = [0, 6, 9, 10, 12, 16, 17, 18] as const;
+const JOINT_SCENARIOS = ['hard', 'mixed'] as const;
 export type ModelPreference = 'precise' | 'fast' | 'tie';
+export type ModelJointScenario = (typeof JOINT_SCENARIOS)[number];
 export interface ModelFactorRun {
   inputs: ModelInput[];
   result: ReturnType<typeof summarizeModel>;
@@ -408,10 +412,10 @@ function reversalsOf(rows: ModelFactorPoint[]): ModelFactorReversal[] {
 /** 初回と同じ資源で、高いモデルの利用費・欠陥・レビュー負荷・予算回復を一つずつ動かす。固定戦略。 */
 export function compareModelFactorReversals() {
   const sweeps = {
-    preciseCost: [0, 1, 2, 3, 4, 5, 6].map((preciseCost) =>
+    preciseCost: PRECISE_COST_LEVELS.map((preciseCost) =>
       point('preciseCost', String(preciseCost), withRules({ preciseCost })),
     ),
-    defectPenalty: [0, 6, 9, 10, 12, 16, 17, 18].map((defectPenalty) =>
+    defectPenalty: DEFECT_PENALTY_LEVELS.map((defectPenalty) =>
       point('defectPenalty', String(defectPenalty), withRules({ defectPenalty })),
     ),
     simpleReview: [0, 1, 2, 3, 6].map((simpleReview) =>
@@ -453,4 +457,206 @@ export function compareModelFactorReversals() {
     sweeps,
     reversals: Object.values(sweeps).flatMap((rows) => reversalsOf(rows)),
   };
+}
+
+export interface ModelJointCell {
+  defectPenalty: number;
+  preciseCost: number;
+  rules: ModelRules;
+  scenarios: Record<
+    ModelJointScenario,
+    {
+      preference: ModelPreference;
+      margin: number;
+      fast: ModelFactorRun;
+      precise: ModelFactorRun;
+    }
+  >;
+}
+export interface ModelJointAxisReversal {
+  held: { axis: 'preciseCost' | 'defectPenalty'; value: number };
+  scenario: ModelJointScenario;
+  before: {
+    parameter: number;
+    preference: ModelPreference;
+    fast: number;
+    precise: number;
+  };
+  after: {
+    parameter: number;
+    preference: ModelPreference;
+    fast: number;
+    precise: number;
+  };
+}
+function jointCell(defectPenalty: number, preciseCost: number): ModelJointCell {
+  const rules = withRules({ defectPenalty, preciseCost });
+  const scenarios = Object.fromEntries(
+    JOINT_SCENARIOS.map((scenario) => {
+      const fast = runModel(scenario, 'fast', rules);
+      const precise = runModel(scenario, 'precise', rules);
+      const fastNet = fast.result.netValue;
+      const preciseNet = precise.result.netValue;
+      return [
+        scenario,
+        {
+          preference: preferenceOf(fastNet, preciseNet),
+          margin: preciseNet - fastNet,
+          fast,
+          precise,
+        },
+      ];
+    }),
+  ) as ModelJointCell['scenarios'];
+  return { defectPenalty, preciseCost, rules: cloneRules(rules), scenarios };
+}
+function hardDefectReversals(grid: ModelJointCell[]): ModelJointAxisReversal[] {
+  const found: ModelJointAxisReversal[] = [];
+  for (const preciseCost of PRECISE_COST_LEVELS) {
+    const column = DEFECT_PENALTY_LEVELS.map((defectPenalty) =>
+      grid.find((cell) => cell.defectPenalty === defectPenalty && cell.preciseCost === preciseCost),
+    );
+    for (let index = 1; index < column.length; index += 1) {
+      const before = column[index - 1];
+      const after = column[index];
+      if (!before || !after) continue;
+      const earlier = before.scenarios.hard;
+      const later = after.scenarios.hard;
+      if (earlier.preference === later.preference) continue;
+      found.push({
+        held: { axis: 'preciseCost', value: preciseCost },
+        scenario: 'hard',
+        before: {
+          parameter: before.defectPenalty,
+          preference: earlier.preference,
+          fast: earlier.fast.result.netValue,
+          precise: earlier.precise.result.netValue,
+        },
+        after: {
+          parameter: after.defectPenalty,
+          preference: later.preference,
+          fast: later.fast.result.netValue,
+          precise: later.precise.result.netValue,
+        },
+      });
+    }
+  }
+  return found;
+}
+function mixedCostReversals(grid: ModelJointCell[]): ModelJointAxisReversal[] {
+  const found: ModelJointAxisReversal[] = [];
+  for (const defectPenalty of DEFECT_PENALTY_LEVELS) {
+    const row = PRECISE_COST_LEVELS.map((preciseCost) =>
+      grid.find((cell) => cell.defectPenalty === defectPenalty && cell.preciseCost === preciseCost),
+    );
+    for (let index = 1; index < row.length; index += 1) {
+      const before = row[index - 1];
+      const after = row[index];
+      if (!before || !after) continue;
+      const earlier = before.scenarios.mixed;
+      const later = after.scenarios.mixed;
+      if (earlier.preference === later.preference) continue;
+      found.push({
+        held: { axis: 'defectPenalty', value: defectPenalty },
+        scenario: 'mixed',
+        before: {
+          parameter: before.preciseCost,
+          preference: earlier.preference,
+          fast: earlier.fast.result.netValue,
+          precise: earlier.precise.result.netValue,
+        },
+        after: {
+          parameter: after.preciseCost,
+          preference: later.preference,
+          fast: later.fast.result.netValue,
+          precise: later.precise.result.netValue,
+        },
+      });
+    }
+  }
+  return found;
+}
+/**
+ * 要因比較で残った不確実性向け。欠陥と高いモデルの利用費を同時に動かし、
+ * 難件の欠陥反転と混合の利用費反転が残る位置を記録する。固定戦略。
+ */
+export function compareModelDefectCostJoint() {
+  const grid = DEFECT_PENALTY_LEVELS.flatMap((defectPenalty) =>
+    PRECISE_COST_LEVELS.map((preciseCost) => jointCell(defectPenalty, preciseCost)),
+  );
+  const hardFlips = hardDefectReversals(grid);
+  const mixedFlips = mixedCostReversals(grid);
+  const hardDefect9to10 = hardFlips.filter(
+    (item) =>
+      item.before.parameter === 9 &&
+      item.before.preference === 'fast' &&
+      item.after.parameter === 10 &&
+      item.after.preference === 'precise',
+  );
+  const mixedCost0to1 = mixedFlips.filter(
+    (item) =>
+      item.before.parameter === 0 &&
+      item.before.preference === 'precise' &&
+      item.after.parameter === 1 &&
+      item.after.preference === 'fast',
+  );
+  return {
+    conditions: {
+      seed: FACTOR_SEED,
+      scenarios: JOINT_SCENARIOS.map((scenario) => ({
+        scenario,
+        ...SCENARIOS[scenario],
+      })),
+      decision: { cheap: 'fast', high: 'precise', score: 'netValue', margin: 'precise - fast' },
+      baseline: cloneRules(baselineModelRules),
+      defectPenaltyLevels: [...DEFECT_PENALTY_LEVELS],
+      preciseCostLevels: [...PRECISE_COST_LEVELS],
+      held: {
+        axes: '欠陥と高いモデルの利用費だけを同時に動かす。レビュー負荷3、予算回復0、安いモデルの利用費1',
+        scenarios: '要因比較で反転した難件と混合だけ。量産と予算1はこの節では動かさない',
+        hardSingleAxis: '一要因では欠陥9まで安いモデル、10から高いモデル',
+        mixedSingleAxis: '一要因では高いモデルの利用費0だけ高いモデル、1から安いモデル',
+      },
+      speeds: {
+        fast: MODEL_STATS.fast.speed,
+        precise: MODEL_STATS.precise.speed,
+        human: HUMAN_SPEED,
+      },
+      jobWork: JOB_WORK,
+      jobValue: JOB_VALUE,
+      fixedStrategies: true,
+      humanPlaytest: false,
+      normalRun: false,
+      repeatedFirstComparison: false,
+      repeatedFactorComparison: false,
+      productionAdoption: false,
+    },
+    grid,
+    hardDefectReversals: hardFlips,
+    mixedCostReversals: mixedFlips,
+    singleAxisRemain: {
+      hardDefect9to10: {
+        atPreciseCosts: hardDefect9to10.map((item) => item.held.value),
+        flips: hardDefect9to10,
+      },
+      mixedCost0to1: {
+        atDefectPenalties: mixedCost0to1.map((item) => item.held.value),
+        flips: mixedCost0to1,
+      },
+    },
+  };
+}
+export function modelJointRuns(report: ReturnType<typeof compareModelDefectCostJoint>) {
+  return report.grid.flatMap((cell) =>
+    JOINT_SCENARIOS.flatMap((scenario) =>
+      (['fast', 'precise'] as const).map((strategy) => ({
+        defectPenalty: cell.defectPenalty,
+        preciseCost: cell.preciseCost,
+        scenario,
+        strategy,
+        rules: cell.rules,
+        run: cell.scenarios[scenario][strategy],
+      })),
+    ),
+  );
 }

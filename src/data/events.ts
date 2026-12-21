@@ -12,6 +12,7 @@ import type {
   SprintModifierDelta,
   StakeholderTrust,
 } from '../sim/run/types';
+import { getFollowUpEvent } from './eventFollowUp';
 
 /**
  * 採用機会を見送ったときの士気コスト。
@@ -527,7 +528,7 @@ export const EVENT_DEFS: EventDef[] = [
 
 const BY_ID = new Map(EVENT_DEFS.map((e) => [e.id, e]));
 
-/** イベント定義を ID で取得する（未知は undefined）。 */
+/** イベント定義を ID で取得する（未知は undefined）。後日談は通常抽選外だが、提示中はここで解決する。 */
 export function getEvent(id: string): EventDef | undefined {
-  return BY_ID.get(id);
+  return BY_ID.get(id) ?? getFollowUpEvent(id);
 }

@@ -13,6 +13,8 @@ export type { AchievementDef } from './achievements';
 export { RELIC_DEFS, getRelic } from './relics';
 export { EVENT_DEFS, getEvent, effectiveKind } from './events';
 export type { EventDef, EventChoice, EventOutcome } from './events';
+export { FOLLOW_UP_EVENT_DEFS, GIANT_PR_EVENT_ID, GIANT_PR_FOLLOW_UP_DELAY } from './eventFollowUp';
+export type { GiantPrFollowUpState, GiantPrOriginChoice } from './eventFollowUp';
 export { BOSS_DEFS } from './bosses';
 export { getBoss, getBossPlayerDescription } from './bossDisplay';
 export { FALLBACK_OKR_TEMPLATE_ID, getOkrTemplateByBossId, OKR_TEMPLATES } from './okrTemplates';

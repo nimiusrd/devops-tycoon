@@ -5,7 +5,8 @@
  * 画面が members / stats / traits 等を参照する前に、外部 JSON の形を拒否する。
  */
 import { getCard } from '../data/cards';
-import { effectiveKind, getEvent } from '../data/events';
+import { EVENT_DEFS, effectiveKind, getEvent } from '../data/events';
+import { parseGiantPrFollowUpState } from '../data/eventFollowUp';
 import { isDiagnosisType } from '../sim/diagnosis';
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -93,6 +94,17 @@ export function isPersistFrameShape(value: unknown): boolean {
   if (value.phase === 'shop' && !isShopShape(value.shop)) return false;
   if (value.beat !== undefined && value.beat !== null && !isBeatShape(value.beat)) return false;
   if (value.phase === 'beat' && !isBeatShape(value.beat)) return false;
+  if (
+    value.giantPrFollowUp !== undefined &&
+    value.giantPrFollowUp !== null &&
+    !parseGiantPrFollowUpState(value.giantPrFollowUp)
+  ) {
+    return false;
+  }
+  if (value.deferredBeatEventId !== undefined && value.deferredBeatEventId !== null) {
+    if (typeof value.deferredBeatEventId !== 'string') return false;
+    if (!EVENT_DEFS.some((event) => event.id === value.deferredBeatEventId)) return false;
+  }
   if (
     value.quarterReview !== undefined &&
     value.quarterReview !== null &&

@@ -1,0 +1,2617 @@
+{
+  "board": {
+    "seed": 1,
+    "horizons": [3, 8],
+    "peakStartTick": 4,
+    "duration": 3,
+    "foreshadowingSweep": [0, 1, 2, 3, 4],
+    "multiplier": 2,
+    "baseThroughput": 1,
+    "permanentAdd": 1,
+    "initialFocus": 2,
+    "activationCost": 1,
+    "codingInflowPerTick": 1,
+    "reviewInflowHorizon3": [1, 1, 1],
+    "reviewInflowHorizon8": [1, 1, 1, 4, 4, 4, 1, 1],
+    "waitRule": "activate at max(signalTick, peakStartTick-1); foreshadowing 0 matches immediate peak",
+    "fixedStrategies": true,
+    "humanPlaytest": false,
+    "baselineWaitOrders": {
+      "3": "hold = wait > early",
+      "8": "wait > hold > early"
+    }
+  },
+  "rows": [
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 21
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 20
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [5, 6, 7],
+        "netValue": 24
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 0,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [5, 6, 7],
+        "netValue": 24
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 21
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 20
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [4, 5, 6],
+        "netValue": 24
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 1,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [4, 5, 6],
+        "netValue": 24
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 2,
+        "affectedTicks": [3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 21
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 20
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [3, 4, 5],
+        "netValue": 24
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 2,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [4, 5, 6],
+        "netValue": 24
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 1,
+        "affectedTicks": [2, 3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 21
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 20
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 15,
+        "earnedCoding": 8,
+        "reviewQueue": 2,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [2, 3, 4],
+        "netValue": 22
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 3,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [4, 5, 6],
+        "netValue": 24
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 5
+      }
+    },
+    {
+      "horizon": 3,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 3,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 3,
+        "earnedCoding": 3,
+        "reviewQueue": 0,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 6
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "hold",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 0,
+        "activations": 0,
+        "remaining": 0,
+        "affectedTicks": [],
+        "netValue": 21
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "early",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 20
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "peak",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 13,
+        "earnedCoding": 8,
+        "reviewQueue": 4,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [1, 2, 3],
+        "netValue": 20
+      }
+    },
+    {
+      "horizon": 8,
+      "seed": 1,
+      "strategy": "wait",
+      "duration": 3,
+      "foreshadowing": 4,
+      "reviewInflow": [1, 1, 1, 4, 4, 4, 1, 1],
+      "codingInflowPerTick": 1,
+      "initial": {
+        "version": 1,
+        "seed": 1,
+        "tick": 0,
+        "horizon": 8,
+        "focus": 2,
+        "focusSpent": 0,
+        "baseThroughput": 1,
+        "permanentAdd": 1,
+        "multiplier": 2,
+        "duration": 3,
+        "activeRemaining": 0,
+        "reviewQueue": 0,
+        "codingQueue": 0,
+        "earnedReview": 0,
+        "earnedCoding": 0,
+        "activations": 0,
+        "affected": [],
+        "inputs": []
+      },
+      "inputs": [
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "activate"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        },
+        {
+          "type": "tick"
+        }
+      ],
+      "result": {
+        "earnedReview": 17,
+        "earnedCoding": 8,
+        "reviewQueue": 0,
+        "focusSpent": 1,
+        "activations": 1,
+        "remaining": 0,
+        "affectedTicks": [4, 5, 6],
+        "netValue": 24
+      }
+    }
+  ],
+  "rankings": [
+    {
+      "horizon": 3,
+      "foreshadowing": 0,
+      "peakSignalTick": 4,
+      "waitActivateTick": 4,
+      "nets": {
+        "hold": 6,
+        "early": 5,
+        "peak": 6,
+        "wait": 6
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 0,
+        "wait": 0
+      },
+      "immediateOrder": "hold = peak > early",
+      "waitOrder": "hold = wait > early",
+      "immediateReversed": false,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 3,
+      "foreshadowing": 1,
+      "peakSignalTick": 3,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 6,
+        "early": 5,
+        "peak": 6,
+        "wait": 6
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 0,
+        "wait": 0
+      },
+      "immediateOrder": "hold = peak > early",
+      "waitOrder": "hold = wait > early",
+      "immediateReversed": false,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 3,
+      "foreshadowing": 2,
+      "peakSignalTick": 2,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 6,
+        "early": 5,
+        "peak": 5,
+        "wait": 6
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 0
+      },
+      "immediateOrder": "hold > peak = early",
+      "waitOrder": "hold = wait > early",
+      "immediateReversed": true,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 3,
+      "foreshadowing": 3,
+      "peakSignalTick": 1,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 6,
+        "early": 5,
+        "peak": 5,
+        "wait": 6
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 0
+      },
+      "immediateOrder": "hold > peak = early",
+      "waitOrder": "hold = wait > early",
+      "immediateReversed": true,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 3,
+      "foreshadowing": 4,
+      "peakSignalTick": 0,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 6,
+        "early": 5,
+        "peak": 5,
+        "wait": 6
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 0
+      },
+      "immediateOrder": "hold > peak = early",
+      "waitOrder": "hold = wait > early",
+      "immediateReversed": true,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 8,
+      "foreshadowing": 0,
+      "peakSignalTick": 4,
+      "waitActivateTick": 4,
+      "nets": {
+        "hold": 21,
+        "early": 20,
+        "peak": 24,
+        "wait": 24
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 1
+      },
+      "immediateOrder": "peak > hold > early",
+      "waitOrder": "wait > hold > early",
+      "immediateReversed": false,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 8,
+      "foreshadowing": 1,
+      "peakSignalTick": 3,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 21,
+        "early": 20,
+        "peak": 24,
+        "wait": 24
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 1
+      },
+      "immediateOrder": "peak > hold > early",
+      "waitOrder": "wait > hold > early",
+      "immediateReversed": false,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 8,
+      "foreshadowing": 2,
+      "peakSignalTick": 2,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 21,
+        "early": 20,
+        "peak": 24,
+        "wait": 24
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 1
+      },
+      "immediateOrder": "peak > hold > early",
+      "waitOrder": "wait > hold > early",
+      "immediateReversed": false,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 8,
+      "foreshadowing": 3,
+      "peakSignalTick": 1,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 21,
+        "early": 20,
+        "peak": 22,
+        "wait": 24
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 1
+      },
+      "immediateOrder": "peak > hold > early",
+      "waitOrder": "wait > hold > early",
+      "immediateReversed": false,
+      "waitRestoredBaseline": true
+    },
+    {
+      "horizon": 8,
+      "foreshadowing": 4,
+      "peakSignalTick": 0,
+      "waitActivateTick": 3,
+      "nets": {
+        "hold": 21,
+        "early": 20,
+        "peak": 20,
+        "wait": 24
+      },
+      "activations": {
+        "hold": 0,
+        "early": 1,
+        "peak": 1,
+        "wait": 1
+      },
+      "immediateOrder": "hold > peak = early",
+      "waitOrder": "wait > hold > early",
+      "immediateReversed": true,
+      "waitRestoredBaseline": true
+    }
+  ]
+}

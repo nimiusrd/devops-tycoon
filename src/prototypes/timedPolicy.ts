@@ -1,7 +1,8 @@
 /** RI-181: レビュー速度の時限乗算。期限が切れても恒久加算は戻さない。再発動は費用と回数上限を持つ。 */
 export type TimedInput = { type: 'activate' | 'tick' };
-export type TimedStrategy = 'hold' | 'early' | 'peak' | 'rearm';
+export type TimedStrategy = 'hold' | 'early' | 'peak' | 'rearm' | 'wait';
 export type TimedSensitivityStrategy = 'hold' | 'early' | 'peak';
+export type TimedWaitStrategy = 'hold' | 'early' | 'peak' | 'wait';
 export type TimedSensitivityFactor = 'duration' | 'foreshadowing';
 export interface TimedEffect {
   tick: number;
@@ -52,6 +53,13 @@ function activationCostFor(state: TimedState): number {
 export function peakSignalTick(foreshadowing: number): number {
   if (foreshadowing <= 0) return TIMED_PEAK_START_TICK;
   return Math.max(0, TIMED_PEAK_START_TICK - foreshadowing);
+}
+/**
+ * 待つ戦略の発動tick。合図のあと、山場開始直前のtickまで遅らせる。
+ * 予兆0は合図が山場tickの処理後なので、即発動と同じtickになる。
+ */
+export function waitActivateTick(foreshadowing: number): number {
+  return Math.max(peakSignalTick(foreshadowing), TIMED_PEAK_START_TICK - 1);
 }
 export function createTimedPrototype(
   seed: number,
@@ -174,11 +182,17 @@ export function runTimedStrategy(
   const initial = createTimedPrototype(seed, horizon, duration);
   let state = structuredClone(initial);
   const signal = peakSignalTick(foreshadowing);
+  const waitTick = waitActivateTick(foreshadowing);
   while (state.tick < state.horizon) {
     const atStart = strategy === 'early' || strategy === 'rearm';
     const atPeak = strategy === 'peak' || strategy === 'rearm';
+    const atWait = strategy === 'wait';
     if (state.activeRemaining === 0 && state.focus > 0) {
-      if ((atStart && state.tick === 0) || (atPeak && state.tick === signal)) {
+      if (
+        (atStart && state.tick === 0) ||
+        (atPeak && state.tick === signal) ||
+        (atWait && state.tick === waitTick)
+      ) {
         state = applyTimedInput(state, { type: 'activate' });
       }
     }
@@ -401,5 +415,132 @@ export function compareTimedSensitivity() {
       ),
     ],
     reactivation: runCappedSpam(),
+  };
+}
+
+const WAIT_STRATEGIES: TimedWaitStrategy[] = ['hold', 'early', 'peak', 'wait'];
+const WAIT_TIE_RANK: Record<TimedWaitStrategy, number> = {
+  hold: 0,
+  wait: 1,
+  peak: 2,
+  early: 3,
+};
+const BASELINE_WAIT_ORDERS: Record<number, string> = {
+  3: 'hold = wait > early',
+  8: 'wait > hold > early',
+};
+
+export interface TimedWaitRow extends TimedRun {
+  strategy: TimedWaitStrategy;
+}
+export interface TimedWaitRanking {
+  horizon: number;
+  foreshadowing: number;
+  peakSignalTick: number;
+  waitActivateTick: number;
+  nets: Record<TimedWaitStrategy, number>;
+  activations: Record<TimedWaitStrategy, number>;
+  immediateOrder: string;
+  waitOrder: string;
+  immediateReversed: boolean;
+  waitRestoredBaseline: boolean;
+}
+
+function formatWaitOrder(
+  nets: Record<TimedWaitStrategy, number>,
+  strategies: TimedWaitStrategy[],
+): string {
+  const ranked = [...strategies].sort(
+    (left, right) => nets[right] - nets[left] || WAIT_TIE_RANK[left] - WAIT_TIE_RANK[right],
+  );
+  const groups: string[] = [];
+  let current: TimedWaitStrategy[] = [ranked[0]];
+  for (let index = 1; index < ranked.length; index += 1) {
+    const strategy = ranked[index];
+    if (nets[strategy] === nets[ranked[index - 1]]) current.push(strategy);
+    else {
+      groups.push(current.join(' = '));
+      current = [strategy];
+    }
+  }
+  groups.push(current.join(' = '));
+  return groups.join(' > ');
+}
+
+/** 予兆を見てから山場開始まで待つ固定戦略。期間は初回の3、予兆だけを動かす。 */
+export function compareTimedWait() {
+  const rows: TimedWaitRow[] = TIMED_FORESHADOWING_SWEEP.flatMap((foreshadowing) =>
+    SENSITIVITY_HORIZONS.flatMap((horizon) =>
+      WAIT_STRATEGIES.map((strategy) => {
+        const run = runTimedStrategy(horizon, strategy, DURATION, foreshadowing);
+        return { ...run, strategy };
+      }),
+    ),
+  );
+  const rankings: TimedWaitRanking[] = SENSITIVITY_HORIZONS.flatMap((horizon) =>
+    TIMED_FORESHADOWING_SWEEP.map((foreshadowing) => {
+      const selected = rows.filter(
+        (row) => row.horizon === horizon && row.foreshadowing === foreshadowing,
+      );
+      const nets = {
+        hold: Number.NaN,
+        early: Number.NaN,
+        peak: Number.NaN,
+        wait: Number.NaN,
+      };
+      const activations = {
+        hold: Number.NaN,
+        early: Number.NaN,
+        peak: Number.NaN,
+        wait: Number.NaN,
+      };
+      for (const row of selected) {
+        nets[row.strategy] = row.result.netValue;
+        activations[row.strategy] = row.result.activations;
+      }
+      if (WAIT_STRATEGIES.some((strategy) => Number.isNaN(nets[strategy]))) {
+        throw new Error(`missing wait row: ${horizon} ${foreshadowing}`);
+      }
+      const immediateOrder = formatWaitOrder(nets, ['hold', 'early', 'peak']);
+      const waitOrder = formatWaitOrder(nets, ['hold', 'early', 'wait']);
+      const baselineImmediate = horizon === 3 ? 'hold = peak > early' : 'peak > hold > early';
+      return {
+        horizon,
+        foreshadowing,
+        peakSignalTick: peakSignalTick(foreshadowing),
+        waitActivateTick: waitActivateTick(foreshadowing),
+        nets,
+        activations,
+        immediateOrder,
+        waitOrder,
+        immediateReversed: immediateOrder !== baselineImmediate,
+        waitRestoredBaseline: waitOrder === BASELINE_WAIT_ORDERS[horizon],
+      };
+    }),
+  );
+  const horizon8Inflow = Array.from({ length: 8 }, (_, index) => reviewInflowAt(index + 1));
+  return {
+    board: {
+      seed: 1,
+      horizons: SENSITIVITY_HORIZONS,
+      peakStartTick: TIMED_PEAK_START_TICK,
+      duration: DURATION,
+      foreshadowingSweep: TIMED_FORESHADOWING_SWEEP,
+      multiplier: MULTIPLIER,
+      baseThroughput: 1,
+      permanentAdd: 1,
+      initialFocus: 2,
+      activationCost: TIMED_ACTIVATION_COST,
+      codingInflowPerTick: 1,
+      reviewInflowHorizon3: horizon8Inflow.slice(0, 3),
+      reviewInflowHorizon8: horizon8Inflow,
+      waitRule:
+        'activate at max(signalTick, peakStartTick-1); foreshadowing 0 matches immediate peak',
+      fixedStrategies: true,
+      humanPlaytest: false,
+      baselineWaitOrders: BASELINE_WAIT_ORDERS,
+    },
+    rows,
+    rankings,
   };
 }

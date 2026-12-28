@@ -78,6 +78,11 @@ import type {
 } from '../member/types';
 import { evaluateBoss, evaluateLose, evaluateWinType } from '../outcome';
 import { createRng, createRngFromState, getRngState } from '../rng';
+import {
+  THEME_Z_TASK_COUNT_MUL,
+  type ThemeZPacedownMode,
+  type ThemeZSprintLogEntry,
+} from '../../rd/themeZ/runtime';
 import { planRecruitment, recruitPhaseKey } from './recruitment';
 import { DEFAULT_SEED } from '../seed';
 import {
@@ -193,6 +198,7 @@ import {
 import type { SprintBaselineInput } from './sprintBaseline';
 import {
   applyTrialAiDependencyPressure,
+  bossTaskFloor,
   buildSprintBaselineInput,
   computeInfraCost,
   recoverSeniorHpBetweenSprints,
@@ -262,6 +268,8 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマZ。既定 baseline。本番経路では指定しない。 */
+  themeZPacedownMode?: ThemeZPacedownMode;
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +402,14 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマZ: ペースダウンのオプトイン。既定 baseline。 */
+  private themeZPacedownMode: ThemeZPacedownMode = 'baseline';
+  /** R&D テーマZ: ペースダウンが有効な四半期番号（null = なし）。 */
+  private tzPacedownQuarter: number | null = null;
+  /** R&D テーマZ: 四半期初回判定でペースダウンを有効化した回数。 */
+  private themeZPacedownCount = 0;
+  /** R&D テーマZ: スプリント開始時の検証ログ。snapshot には載せない。 */
+  private themeZSprintLog: ThemeZSprintLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,6 +495,7 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeZPacedownMode = init.themeZPacedownMode ?? 'baseline';
     this.initRun();
     this.resetPhase('title');
   }
@@ -579,6 +596,9 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.tzPacedownQuarter = null;
+    this.themeZPacedownCount = 0;
+    this.themeZSprintLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,19 +758,23 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    const tzModifiers = this.applyThemeZPacedown(modifiers);
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
       kind,
-      modifiers,
+      modifiers: tzModifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    const tzLog = this.themeZSprintLog[this.themeZSprintLog.length - 1];
+    if (tzLog) tzLog.taskCountBaseline = baseline.config.taskCount;
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
       reviewQueue: activeTeam?.reviewQueue ?? 0,
       incidents: activeTeam?.incidents ?? 0,
     });
+    if (tzLog) tzLog.taskCountFinal = this.sprintBaselineInput.config.taskCount;
     const initialized = createSprintFromBaselineInput(this.sprintBaselineInput, this.org);
     this.sprintRng = initialized.rng;
     this.sprintTick = 0;
@@ -801,6 +825,94 @@ export class RunEngine {
       },
       { roster, org, kind, modifiers, seed, playedCards },
     );
+  }
+
+  /**
+   * R&D テーマZ: 検証ランナーからの明示的なオプトイン。既定は baseline。
+   * `baseline` は対照条件で、判定も係数変更もしない。
+   */
+  setThemeZPacedownMode(mode: ThemeZPacedownMode): void {
+    this.themeZPacedownMode = mode;
+  }
+
+  /**
+   * R&D テーマZ: `applyImmediateLose()` の後・`buildSprintBaselineInput()` の前に判定する。
+   * always-pacedown かつ当四半期初回スプリントなら当四半期を有効化し、
+   * 有効四半期の全スプリントで modifiers のローカルコピーの taskCountMul に 0.85 を掛ける。
+   * コスト 0。RNG・ロスター・予算には触れない。
+   */
+  private applyThemeZPacedown(modifiers: SprintModifierDelta): SprintModifierDelta {
+    const budgetBefore = this.budget;
+    const rosterIdsBefore = this.roster.members.map((member) => member.id);
+    const rosterNextIdBefore = this.roster.nextId;
+    const rngBefore = getRngState(this.sprintRng);
+    const pacedownQuarterBefore = this.tzPacedownQuarter;
+
+    let decided = false;
+    if (this.themeZPacedownMode === 'always-pacedown' && this.sprintIndexInQuarter === 1) {
+      decided = true;
+      this.tzPacedownQuarter = this.quarterNumber;
+      this.themeZPacedownCount += 1;
+    }
+    const active =
+      this.themeZPacedownMode === 'always-pacedown' &&
+      this.tzPacedownQuarter === this.quarterNumber;
+    const modBefore = modifiers.taskCountMul ?? 1;
+    const tzModifiers = active
+      ? { ...modifiers, taskCountMul: modBefore * THEME_Z_TASK_COUNT_MUL }
+      : modifiers;
+
+    this.themeZSprintLog.push({
+      sprintId: this.currentSprintId,
+      quarter: this.quarterNumber,
+      index: this.sprintIndexInQuarter,
+      kind: this.currentSprintKind,
+      decided,
+      active,
+      pacedownQuarterBefore,
+      pacedownQuarterAfter: this.tzPacedownQuarter,
+      modBefore,
+      modAfter: tzModifiers.taskCountMul ?? 1,
+      budgetBefore,
+      budgetAfter: this.budget,
+      rosterIdsBefore,
+      rosterIdsAfter: this.roster.members.map((member) => member.id),
+      rosterNextIdBefore,
+      rosterNextIdAfter: this.roster.nextId,
+      rngBefore,
+      rngAfter: getRngState(this.sprintRng),
+      taskCountBaseline: null,
+      taskCountFinal: null,
+      bossTaskFloor: bossTaskFloor(this.difficulty),
+      difficulty: this.difficulty,
+    });
+
+    return tzModifiers;
+  }
+
+  /** R&D 検証用。モード・有効四半期・判定回数・開始ログを返す。snapshot には含めない。 */
+  themeZInspect(): {
+    mode: ThemeZPacedownMode;
+    pacedownQuarter: number | null;
+    pacedownCount: number;
+    rosterIds: string[];
+    rosterNextId: number;
+    budget: number;
+    sprintLog: ThemeZSprintLogEntry[];
+  } {
+    return {
+      mode: this.themeZPacedownMode,
+      pacedownQuarter: this.tzPacedownQuarter,
+      pacedownCount: this.themeZPacedownCount,
+      rosterIds: this.roster.members.map((member) => member.id),
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      sprintLog: this.themeZSprintLog.map((entry) => ({
+        ...entry,
+        rosterIdsBefore: [...entry.rosterIdsBefore],
+        rosterIdsAfter: [...entry.rosterIdsAfter],
+      })),
+    };
   }
 
   /** 進行中スプリントを dtMs 分だけ固定タイムステップで進める。 */
@@ -1190,6 +1302,7 @@ export class RunEngine {
 
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.tzPacedownQuarter = null;
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

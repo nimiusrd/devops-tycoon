@@ -472,6 +472,11 @@ export interface SprintState {
    * （このスプリント中の確率モデルに掛かる。RI-30）。
    */
   cardEffects: CardEffects;
+  /**
+   * R&D テーマAA: 当四半期のオンコール外注が有効なら true。
+   * 既定経路では未設定のままにし、Incident 自動鎮火の HP 消耗を変えない。
+   */
+  themeAAOncallActive?: boolean;
   /** 手札山（スプリント開始時にデッキから配布。RI-30 / SPEC 第7.1）。 */
   cardPiles: SprintCardPiles;
   /**

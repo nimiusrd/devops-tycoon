@@ -19,6 +19,7 @@ import {
   SPRINT_TASK_KIND_WEIGHTS,
 } from '../../data/balance';
 import { CARD_DEFS, getCard } from '../../data/cards';
+import { RECRUIT_ARCHETYPES } from '../../data/members';
 import { getGoalAdjustment } from '../../data/goalAdjustments';
 import { getLever } from '../../data/levers';
 import { DEPARTMENT_DEFS } from '../../data/departments';
@@ -60,6 +61,7 @@ import {
   assignMember,
   canRecruit,
   createInitialRoster,
+  createMember,
   recoverStamina,
   membersReturnedFromLeave,
   planLeaveReturnNotices,
@@ -78,6 +80,15 @@ import type {
 } from '../member/types';
 import { evaluateBoss, evaluateLose, evaluateWinType } from '../outcome';
 import { createRng, createRngFromState, getRngState } from '../rng';
+import {
+  THEME_AC_PACEDOWN_TASK_COUNT_MUL,
+  THEME_AC_TEMP_BUDGET_MIN_EXCLUSIVE,
+  THEME_AC_TEMP_COST,
+  THEME_AC_TEMP_ID,
+  type ThemeACInspect,
+  type ThemeACMode,
+  type ThemeACSprintLogEntry,
+} from '../../rd/themeAC/runtime';
 import { planRecruitment, recruitPhaseKey } from './recruitment';
 import { DEFAULT_SEED } from '../seed';
 import {
@@ -193,6 +204,7 @@ import {
 import type { SprintBaselineInput } from './sprintBaseline';
 import {
   applyTrialAiDependencyPressure,
+  bossTaskFloor,
   buildSprintBaselineInput,
   computeInfraCost,
   recoverSeniorHpBetweenSprints,
@@ -262,6 +274,15 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマAC。既定 neither。本番経路では指定しない。 */
+  themeACMode?: ThemeACMode;
+}
+
+function themeACStripTemp(roster: RosterState): RosterState {
+  return {
+    members: roster.members.filter((member) => member.id !== THEME_AC_TEMP_ID),
+    nextId: roster.nextId,
+  };
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +415,22 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマAC: 排他メニュー。既定 neither。 */
+  private themeACMode: ThemeACMode = 'neither';
+  /** R&D テーマAC: Theme Z ペースダウンが有効な四半期（null = なし）。 */
+  private tzPacedownQuarter: number | null = null;
+  /** R&D テーマAC: 四半期初回判定でペースダウンを有効化した回数。 */
+  private themeACPacedownCount = 0;
+  /** R&D テーマAC: 当四半期に臨時契約メンバーを雇ったか。 */
+  private ttRentedThisQuarter = false;
+  /** R&D テーマAC: ラン中の臨時契約回数。 */
+  private ttCount = 0;
+  /** R&D テーマAC: 臨時契約の加入・離脱が sprintRng を消費したか。 */
+  private ttRngConsumed = false;
+  /** R&D テーマAC: 臨時契約メンバーを置いたチーム。 */
+  private ttHomeTeamId: string | null = null;
+  /** R&D テーマAC: スプリント開始時の検証ログ。snapshot には載せない。 */
+  private themeACSprintLog: ThemeACSprintLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +516,14 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeACMode = init.themeACMode ?? 'neither';
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマAC: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeACMode(mode: ThemeACMode): void {
+    this.themeACMode = mode;
   }
 
   /**
@@ -489,6 +532,9 @@ export class RunEngine {
    */
   private setPhase(next: RunState['phase']): void {
     if (!canTransition(this.phase, next)) throw new RunPhaseError(this.phase, next);
+    if (next === 'lost' || next === 'won' || next === 'quarterReview') {
+      this.ttDismiss();
+    }
     this.phase = next;
   }
 
@@ -579,6 +625,13 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.tzPacedownQuarter = null;
+    this.themeACPacedownCount = 0;
+    this.ttRentedThisQuarter = false;
+    this.ttCount = 0;
+    this.ttRngConsumed = false;
+    this.ttHomeTeamId = null;
+    this.themeACSprintLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -610,6 +663,10 @@ export class RunEngine {
       org: this.org,
       homeEngineers: activeEngineerCount(this.roster),
     });
+    this.ttRentedThisQuarter = false;
+    this.ttCount = 0;
+    this.ttRngConsumed = false;
+    this.ttHomeTeamId = null;
     this.teamRosters = { [this.homeTeamId]: structuredClone(this.roster) };
     this.coarseIncidentCarry = 0;
     this.coarseSecurityTrustRaw = 0;
@@ -738,19 +795,30 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TAC: exclusive menu. Z then T, after applyImmediateLose and before baseline build.
+    const sprintModifiers =
+      this.themeACMode === 'neither' ? modifiers : this.applyThemeACMenu(modifiers);
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
       kind,
-      modifiers,
+      modifiers: sprintModifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    if (this.themeACMode !== 'neither') {
+      const themeACLog = this.themeACSprintLog[this.themeACSprintLog.length - 1];
+      if (themeACLog) themeACLog.taskCountBaseline = baseline.config.taskCount;
+    }
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
       reviewQueue: activeTeam?.reviewQueue ?? 0,
       incidents: activeTeam?.incidents ?? 0,
     });
+    if (this.themeACMode !== 'neither') {
+      const themeACLog = this.themeACSprintLog[this.themeACSprintLog.length - 1];
+      if (themeACLog) themeACLog.taskCountFinal = this.sprintBaselineInput.config.taskCount;
+    }
     const initialized = createSprintFromBaselineInput(this.sprintBaselineInput, this.org);
     this.sprintRng = initialized.rng;
     this.sprintTick = 0;
@@ -801,6 +869,185 @@ export class RunEngine {
       },
       { roster, org, kind, modifiers, seed, playedCards },
     );
+  }
+
+  /**
+   * R&D テーマAC: `applyImmediateLose()` の後・`buildSprintBaselineInput()` の前に判定する。
+   * Z → T の順。排他なので同一四半期に両方は有効にならない。
+   * neither では呼ばない。
+   */
+  private applyThemeACMenu(modifiers: SprintModifierDelta): SprintModifierDelta {
+    const rosterIdsBefore = this.roster.members.map((member) => member.id);
+    const rosterNextIdBefore = this.roster.nextId;
+    const rngBefore = getRngState(this.sprintRng);
+    const pacedownQuarterBefore = this.tzPacedownQuarter;
+    const zBudgetBefore = this.budget;
+
+    let pacedownDecided = false;
+    if (this.themeACMode === 'always-pacedown' && this.sprintIndexInQuarter === 1) {
+      pacedownDecided = true;
+      this.tzPacedownQuarter = this.quarterNumber;
+      this.themeACPacedownCount += 1;
+    }
+    const pacedownActive =
+      this.themeACMode === 'always-pacedown' && this.tzPacedownQuarter === this.quarterNumber;
+    const modBefore = modifiers.taskCountMul ?? 1;
+    const sprintModifiers = pacedownActive
+      ? { ...modifiers, taskCountMul: modBefore * THEME_AC_PACEDOWN_TASK_COUNT_MUL }
+      : modifiers;
+    const zBudgetAfter = this.budget;
+
+    const tempRentedThisQuarterBefore = this.ttRentedThisQuarter;
+    const tBudgetBefore = this.budget;
+    const tempCountBefore = this.ttCount;
+    this.ttMaybeRent();
+    const tempBought = this.ttCount > tempCountBefore;
+    const tempMember = this.roster.members.find((member) => member.id === THEME_AC_TEMP_ID);
+
+    this.themeACSprintLog.push({
+      sprintId: this.currentSprintId,
+      quarter: this.quarterNumber,
+      index: this.sprintIndexInQuarter,
+      kind: this.currentSprintKind,
+      pacedownDecided,
+      pacedownActive,
+      pacedownQuarterBefore,
+      pacedownQuarterAfter: this.tzPacedownQuarter,
+      modBefore,
+      modAfter: sprintModifiers.taskCountMul ?? 1,
+      zBudgetBefore,
+      zBudgetAfter,
+      tempRentedThisQuarterBefore,
+      tempBought,
+      tempPresentAfter: this.ttPresent(),
+      tempAssignment: tempMember?.assignment ?? null,
+      tempAiAssigned: tempMember?.aiAssigned ?? null,
+      tempOnLeave: tempMember?.onLeave ?? null,
+      tBudgetBefore,
+      tBudgetAfter: this.budget,
+      rosterIdsBefore,
+      rosterIdsAfter: this.roster.members.map((member) => member.id),
+      rosterNextIdBefore,
+      rosterNextIdAfter: this.roster.nextId,
+      rngBefore,
+      rngAfter: getRngState(this.sprintRng),
+      taskCountBaseline: null,
+      taskCountFinal: null,
+      bossTaskFloor: bossTaskFloor(this.difficulty),
+      difficulty: this.difficulty,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.ttRngConsumed = true;
+
+    return sprintModifiers;
+  }
+
+  private ttPresent(): boolean {
+    if (this.roster.members.some((member) => member.id === THEME_AC_TEMP_ID)) return true;
+    return Object.values(this.teamRosters).some((roster) =>
+      roster.members.some((member) => member.id === THEME_AC_TEMP_ID),
+    );
+  }
+
+  private ttMaybeRent(): void {
+    if (this.themeACMode !== 'always-temp-reviewer') return;
+    const before = getRngState(this.sprintRng);
+    if (this.ttRentedThisQuarter) {
+      this.ttEnsure();
+      this.ttPin();
+      if (getRngState(this.sprintRng) !== before) this.ttRngConsumed = true;
+      return;
+    }
+    if (!(this.budget > THEME_AC_TEMP_BUDGET_MIN_EXCLUSIVE)) return;
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    this.budget -= THEME_AC_TEMP_COST;
+    const member = createMember(arch, '臨時契約Doc', THEME_AC_TEMP_ID);
+    member.assignment = 'review';
+    member.aiAssigned = false;
+    this.roster = {
+      members: [...this.roster.members.filter((item) => item.id !== THEME_AC_TEMP_ID), member],
+      nextId: this.roster.nextId,
+    };
+    this.ttRentedThisQuarter = true;
+    this.ttCount += 1;
+    this.ttHomeTeamId = this.activeTeamId;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== before) this.ttRngConsumed = true;
+  }
+
+  private ttEnsure(): void {
+    if (this.roster.members.some((member) => member.id === THEME_AC_TEMP_ID)) return;
+    if (this.ttHomeTeamId && this.activeTeamId !== this.ttHomeTeamId) return;
+    const cached = this.ttHomeTeamId ? this.teamRosters[this.ttHomeTeamId] : undefined;
+    const fromCache = cached?.members.find((member) => member.id === THEME_AC_TEMP_ID);
+    if (fromCache) {
+      this.roster = {
+        members: [...this.roster.members, { ...fromCache }],
+        nextId: this.roster.nextId,
+      };
+      this.syncActiveTeamFromOrg();
+      return;
+    }
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    const member = createMember(arch, '臨時契約Doc', THEME_AC_TEMP_ID);
+    member.assignment = 'review';
+    member.aiAssigned = false;
+    this.roster = { members: [...this.roster.members, member], nextId: this.roster.nextId };
+    this.syncActiveTeamFromOrg();
+  }
+
+  private ttPin(): void {
+    const member = this.roster.members.find((item) => item.id === THEME_AC_TEMP_ID);
+    if (!member || member.onLeave || member.assignment === 'review') return;
+    const otherCoder = this.roster.members.some(
+      (item) => item.id !== THEME_AC_TEMP_ID && !item.onLeave && item.assignment === 'coding',
+    );
+    if (!otherCoder) return;
+    this.roster = assignMember(this.roster, THEME_AC_TEMP_ID, 'review');
+    this.syncActiveTeamFromOrg();
+  }
+
+  private ttDismiss(): void {
+    if (this.themeACMode !== 'always-temp-reviewer' && !this.ttPresent()) return;
+    const before = getRngState(this.sprintRng);
+    this.roster = themeACStripTemp(this.roster);
+    for (const [teamId, roster] of Object.entries(this.teamRosters)) {
+      this.teamRosters[teamId] = themeACStripTemp(roster);
+    }
+    this.ttRentedThisQuarter = false;
+    this.ttHomeTeamId = null;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== before) this.ttRngConsumed = true;
+  }
+
+  /** R&D 検証用。モード・有効四半期・判定回数・開始ログを返す。snapshot には含めない。 */
+  themeACInspect(): ThemeACInspect {
+    const teamRosterIds = Object.values(this.teamRosters).flatMap((roster) =>
+      roster.members.map((member) => member.id),
+    );
+    return {
+      mode: this.themeACMode,
+      pacedownCount: this.themeACPacedownCount,
+      tempCount: this.ttCount,
+      pacedownActive:
+        this.themeACMode === 'always-pacedown' && this.tzPacedownQuarter === this.quarterNumber,
+      pacedownQuarter: this.tzPacedownQuarter,
+      tempRentedThisQuarter: this.ttRentedThisQuarter,
+      tempPresent: this.ttPresent(),
+      rngConsumed: this.ttRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      teamRosterIds,
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      sprintLog: this.themeACSprintLog.map((entry) => ({
+        ...entry,
+        rosterIdsBefore: [...entry.rosterIdsBefore],
+        rosterIdsAfter: [...entry.rosterIdsAfter],
+      })),
+    };
   }
 
   /** 進行中スプリントを dtMs 分だけ固定タイムステップで進める。 */
@@ -930,6 +1177,8 @@ export class RunEngine {
           orgScale: orgScaleForTrend,
         }),
       ];
+      // TT: quarter's last sprint finished; contractor leaves here.
+      this.ttDismiss();
       // 集計はここで確定する。結果画面の確認では再計算せず、四半期レビューへ一度だけ進む。
       this.setPhase('result');
       return;
@@ -1190,6 +1439,8 @@ export class RunEngine {
 
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.tzPacedownQuarter = null;
+    this.ttDismiss();
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

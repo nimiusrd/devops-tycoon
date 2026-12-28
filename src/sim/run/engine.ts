@@ -78,6 +78,12 @@ import type {
 } from '../member/types';
 import { evaluateBoss, evaluateLose, evaluateWinType } from '../outcome';
 import { createRng, createRngFromState, getRngState } from '../rng';
+import {
+  THEME_V_QA_BUDGET_REMAINING_MIN_EXCLUSIVE,
+  THEME_V_QA_COST,
+  THEME_V_QA_INCIDENT_RATE_MUL,
+  type ThemeVQaMode,
+} from '../../rd/themeV/runtime';
 import { planRecruitment, recruitPhaseKey } from './recruitment';
 import { DEFAULT_SEED } from '../seed';
 import {
@@ -262,6 +268,8 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマV。既定 off。本番経路では指定しない。 */
+  themeVQaMode?: ThemeVQaMode;
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +402,14 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマV: 外部 QA 支援のオプトイン。既定 off。 */
+  private themeVQaMode: ThemeVQaMode = 'off';
+  /** R&D テーマV: 外部 QA 支援が有効な四半期（null = なし）。 */
+  private themeVQaQuarter: number | null = null;
+  /** R&D テーマV: ラン中の契約回数。 */
+  private themeVQaPurchaseCount = 0;
+  /** R&D テーマV: 契約判定が sprintRng を消費したか。 */
+  private themeVQaRngConsumed = false;
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,6 +495,7 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeVQaMode = init.themeVQaMode ?? 'off';
     this.initRun();
     this.resetPhase('title');
   }
@@ -579,6 +596,9 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.themeVQaQuarter = null;
+    this.themeVQaPurchaseCount = 0;
+    this.themeVQaRngConsumed = false;
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,6 +758,7 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    this.applyThemeVQaDecision();
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -745,6 +766,7 @@ export class RunEngine {
       modifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    this.applyThemeVQaIncidentRate(baseline);
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
@@ -801,6 +823,64 @@ export class RunEngine {
       },
       { roster, org, kind, modifiers, seed, playedCards },
     );
+  }
+
+  /**
+   * R&D テーマV: 検証ランナーからの明示的なオプトイン。既定は off。
+   * `no-qa` は対照条件で、購入も係数変更もしない。
+   */
+  setThemeVQaMode(mode: ThemeVQaMode): void {
+    this.themeVQaMode = mode;
+  }
+
+  /**
+   * R&D テーマV: 各四半期初回 beginSprint で 1 回だけ契約判定する。
+   * always-qa かつ budget - 12 > 15 のとき予算 12 を支払い、当四半期の外部 QA 支援を有効化する。
+   * RNG・ロスター・給与は触らない。
+   */
+  private applyThemeVQaDecision(): void {
+    const rngBefore = getRngState(this.sprintRng);
+    if (this.themeVQaMode === 'always-qa' && this.sprintIndexInQuarter === 1) {
+      if (this.budget - THEME_V_QA_COST > THEME_V_QA_BUDGET_REMAINING_MIN_EXCLUSIVE) {
+        this.budget -= THEME_V_QA_COST;
+        this.themeVQaQuarter = this.quarterNumber;
+        this.themeVQaPurchaseCount += 1;
+      }
+    }
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeVQaRngConsumed = true;
+  }
+
+  /**
+   * R&D テーマV: 当四半期の全スプリントで incidentRateMul に 0.65 を掛ける。
+   * 開始時の [0.3, 3] クランプは掛けず、カード発動後は既存の clampCardEffects が再合成する。
+   */
+  private applyThemeVQaIncidentRate(baseline: SprintBaselineInput): void {
+    if (this.themeVQaMode !== 'always-qa' || this.themeVQaQuarter !== this.quarterNumber) return;
+    baseline.cardEffects = {
+      ...baseline.cardEffects,
+      incidentRateMul: baseline.cardEffects.incidentRateMul * THEME_V_QA_INCIDENT_RATE_MUL,
+    };
+  }
+
+  /** R&D 検証用。契約回数・当四半期の有効状態・RNG 消費・ロスターを返す。 */
+  themeVInspect(): {
+    mode: ThemeVQaMode;
+    qaQuarter: number | null;
+    purchaseCount: number;
+    rngConsumedByQa: boolean;
+    rosterIds: string[];
+    rosterNextId: number;
+    incidentRateMul: number | null;
+  } {
+    return {
+      mode: this.themeVQaMode,
+      qaQuarter: this.themeVQaQuarter,
+      purchaseCount: this.themeVQaPurchaseCount,
+      rngConsumedByQa: this.themeVQaRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      rosterNextId: this.roster.nextId,
+      incidentRateMul: this.sprint?.cardEffects.incidentRateMul ?? null,
+    };
   }
 
   /** 進行中スプリントを dtMs 分だけ固定タイムステップで進める。 */

@@ -19,6 +19,7 @@ import {
   SPRINT_TASK_KIND_WEIGHTS,
 } from '../../data/balance';
 import { CARD_DEFS, getCard } from '../../data/cards';
+import { RECRUIT_ARCHETYPES } from '../../data/members';
 import { getGoalAdjustment } from '../../data/goalAdjustments';
 import { getLever } from '../../data/levers';
 import { DEPARTMENT_DEFS } from '../../data/departments';
@@ -60,6 +61,7 @@ import {
   assignMember,
   canRecruit,
   createInitialRoster,
+  createMember,
   recoverStamina,
   membersReturnedFromLeave,
   planLeaveReturnNotices,
@@ -262,6 +264,29 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+}
+
+/** R&D テーマQ: 既定は off。always のときだけ四半期レンタルを自動発動する。 */
+export type ThemeQRentMode = 'off' | 'always';
+
+const THEME_Q_RENT_COST = 10;
+const THEME_Q_RENT_BUDGET_MIN_EXCLUSIVE = 25;
+const THEME_Q_RENTAL_ID = 'theme-q-rent';
+const THEME_Q_RENTAL_NAME = 'レンタルDoc';
+
+let themeQRentMode: ThemeQRentMode = 'off';
+
+/** R&D 検証ランナー専用。本番 UI からは呼ばない。 */
+export function setThemeQRentMode(mode: ThemeQRentMode): void {
+  themeQRentMode = mode;
+}
+
+export function getThemeQRentMode(): ThemeQRentMode {
+  return themeQRentMode;
+}
+
+export function isThemeQRentalMemberId(id: string): boolean {
+  return id === THEME_Q_RENTAL_ID;
 }
 
 function emptyTotals(): RunTotals {
@@ -472,6 +497,12 @@ export class RunEngine {
   private goalCarryoverId: GoalAdjustmentId | null = null;
   /** UI 向け what-if 試算のキャッシュ（同一入力の再計算を避ける）。 */
   private whatIfCache: { key: string; value: WhatIfState | null } | null = null;
+  /** R&D テーマQ。initRun 時点のモードを固定し、既定 off では以降の経路を変えない。 */
+  private themeQRentMode: ThemeQRentMode = 'off';
+  private themeQRentedThisQuarter = false;
+  private themeQRentalCount = 0;
+  private themeQRentalRngConsumed = false;
+  private themeQRentalHomeTeamId: string | null = null;
 
   constructor(init: RunEngineInit = {}) {
     this.seed = init.seed ?? DEFAULT_SEED;
@@ -489,6 +520,9 @@ export class RunEngine {
    */
   private setPhase(next: RunState['phase']): void {
     if (!canTransition(this.phase, next)) throw new RunPhaseError(this.phase, next);
+    if (next === 'lost' || next === 'won' || next === 'quarterReview') {
+      this.dismissThemeQRental();
+    }
     this.phase = next;
   }
 
@@ -577,6 +611,11 @@ export class RunEngine {
     this.nextBudgetCap = null;
     this.goalCarryoverQuarter = null;
     this.goalCarryoverId = null;
+    this.themeQRentMode = themeQRentMode;
+    this.themeQRentedThisQuarter = false;
+    this.themeQRentalCount = 0;
+    this.themeQRentalRngConsumed = false;
+    this.themeQRentalHomeTeamId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
     this.pendingSprintKind = 'normal';
@@ -738,6 +777,7 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    this.maybeApplyThemeQRental();
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -764,6 +804,131 @@ export class RunEngine {
     this.pendingShopHandIndices = [];
     this.sprint.cardPiles = dealHand(this.deck.length, dealRng, undefined, prefer);
     this.setPhase('sprint');
+  }
+
+  /**
+   * R&D テーマQ: 予算条件を満たすとき、当四半期の残りスプリントへ仮想 recruit-doc を足す。
+   * 既定 off では何もしない。追加・離脱とも RNG を使わない。
+   */
+  private maybeApplyThemeQRental(): void {
+    if (this.themeQRentMode !== 'always') return;
+    const rngBefore = getRngState(this.sprintRng);
+    if (this.themeQRentedThisQuarter) {
+      this.ensureThemeQRentalOnActiveRoster();
+      this.pinThemeQRentalToReview();
+      if (getRngState(this.sprintRng) !== rngBefore) this.themeQRentalRngConsumed = true;
+      return;
+    }
+    if (!(this.budget > THEME_Q_RENT_BUDGET_MIN_EXCLUSIVE)) return;
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    this.budget -= THEME_Q_RENT_COST;
+    const rental = createMember(arch, THEME_Q_RENTAL_NAME, THEME_Q_RENTAL_ID);
+    rental.assignment = 'review';
+    rental.aiAssigned = false;
+    this.roster = {
+      members: [...this.roster.members.filter((member) => member.id !== THEME_Q_RENTAL_ID), rental],
+      nextId: this.roster.nextId,
+    };
+    this.themeQRentedThisQuarter = true;
+    this.themeQRentalCount += 1;
+    this.themeQRentalHomeTeamId = this.activeTeamId;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeQRentalRngConsumed = true;
+  }
+
+  /** チーム切替などで一時的に外れた仮想レンタルを、契約中ならアクティブロスターへ戻す。 */
+  private ensureThemeQRentalOnActiveRoster(): void {
+    if (this.roster.members.some((member) => member.id === THEME_Q_RENTAL_ID)) return;
+    if (this.themeQRentalHomeTeamId && this.activeTeamId !== this.themeQRentalHomeTeamId) return;
+    const cached = this.themeQRentalHomeTeamId
+      ? this.teamRosters[this.themeQRentalHomeTeamId]
+      : undefined;
+    const fromCache = cached?.members.find((member) => member.id === THEME_Q_RENTAL_ID);
+    if (fromCache) {
+      this.roster = {
+        members: [...this.roster.members, { ...fromCache }],
+        nextId: this.roster.nextId,
+      };
+      this.syncActiveTeamFromOrg();
+      return;
+    }
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    const rental = createMember(arch, THEME_Q_RENTAL_NAME, THEME_Q_RENTAL_ID);
+    rental.assignment = 'review';
+    rental.aiAssigned = false;
+    this.roster = {
+      members: [...this.roster.members, rental],
+      nextId: this.roster.nextId,
+    };
+    this.syncActiveTeamFromOrg();
+  }
+
+  /** レンタル中の仮想メンバーを review レーンへ戻す。コーダーが0人になる場合は動かさない。 */
+  private pinThemeQRentalToReview(): void {
+    const rental = this.roster.members.find((member) => member.id === THEME_Q_RENTAL_ID);
+    if (!rental || rental.onLeave || rental.assignment === 'review') return;
+    const otherCoder = this.roster.members.some(
+      (member) =>
+        member.id !== THEME_Q_RENTAL_ID && !member.onLeave && member.assignment === 'coding',
+    );
+    if (!otherCoder) return;
+    this.roster = assignMember(this.roster, THEME_Q_RENTAL_ID, 'review');
+    this.syncActiveTeamFromOrg();
+  }
+
+  /** 仮想レンタルを永続ロスターとチーム退避ロスターから外す。RNG は使わない。 */
+  private dismissThemeQRental(): void {
+    if (this.themeQRentMode !== 'always' && !this.themeQRentalPresent()) return;
+    const rngBefore = getRngState(this.sprintRng);
+    const strip = (roster: RosterState): RosterState => ({
+      members: roster.members.filter((member) => member.id !== THEME_Q_RENTAL_ID),
+      nextId: roster.nextId,
+    });
+    this.roster = strip(this.roster);
+    for (const [teamId, roster] of Object.entries(this.teamRosters)) {
+      this.teamRosters[teamId] = strip(roster);
+    }
+    this.themeQRentedThisQuarter = false;
+    this.themeQRentalHomeTeamId = null;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeQRentalRngConsumed = true;
+  }
+
+  private themeQRentalPresent(): boolean {
+    if (this.roster.members.some((member) => member.id === THEME_Q_RENTAL_ID)) return true;
+    return Object.values(this.teamRosters).some((roster) =>
+      roster.members.some((member) => member.id === THEME_Q_RENTAL_ID),
+    );
+  }
+
+  /** R&D 検証用。レンタル回数・RNG 消費・永続残存を返す。 */
+  themeQInspect(): {
+    mode: ThemeQRentMode;
+    rentalCount: number;
+    rentedThisQuarter: boolean;
+    rngConsumedByRental: boolean;
+    rentalPresent: boolean;
+    rosterIds: string[];
+    teamRosterIds: Record<string, string[]>;
+    rentalHomeTeamId: string | null;
+  } {
+    return {
+      mode: this.themeQRentMode,
+      rentalCount: this.themeQRentalCount,
+      rentedThisQuarter: this.themeQRentedThisQuarter,
+      rngConsumedByRental: this.themeQRentalRngConsumed,
+      rentalPresent: this.themeQRentalPresent(),
+      rosterIds: this.roster.members.map((member) => member.id),
+      teamRosterIds: Object.fromEntries(
+        Object.entries(this.teamRosters).map(([teamId, roster]) => [
+          teamId,
+          roster.members.map((member) => member.id),
+        ]),
+      ),
+      rentalHomeTeamId: this.themeQRentalHomeTeamId,
+    };
   }
 
   /**
@@ -891,6 +1056,7 @@ export class RunEngine {
       const lose = evaluateLose(this.org, this.totals, this.budget);
       if (lose) {
         this.flushCoarseIncidentCarry();
+        this.dismissThemeQRental();
         this.status = 'lost';
         this.loseReason = lose;
         this.setPhase('lost');
@@ -930,6 +1096,8 @@ export class RunEngine {
           orgScale: orgScaleForTrend,
         }),
       ];
+      // 四半期の最終スプリントが終わったので、仮想レンタルはここで離脱させる。
+      this.dismissThemeQRental();
       // 集計はここで確定する。結果画面の確認では再計算せず、四半期レビューへ一度だけ進む。
       this.setPhase('result');
       return;
@@ -938,6 +1106,7 @@ export class RunEngine {
     const lose = evaluateLose(this.org, this.totals, this.budget);
     if (lose) {
       this.flushCoarseIncidentCarry();
+      this.dismissThemeQRental();
       this.status = 'lost';
       this.loseReason = lose;
       this.setPhase('lost');
@@ -1081,11 +1250,13 @@ export class RunEngine {
         usedHeavyActions: this.usedHeavyActions,
         diagnosis: this.diagnosis,
       });
+      this.dismissThemeQRental();
       this.setPhase('won');
       return;
     }
     if (isTerminalFailure(outcome)) {
       this.flushCoarseIncidentCarry();
+      this.dismissThemeQRental();
       this.status = 'lost';
       // loseReason の分類も buildQuarterReview と同じ全社集約 org で行う（RI-79）。
       this.loseReason = loseReasonForOutcome(outcome, {
@@ -1190,6 +1361,7 @@ export class RunEngine {
 
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.dismissThemeQRental();
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);
@@ -1781,6 +1953,7 @@ export class RunEngine {
     if (!lose) return false;
     // 終端前に粗粒度炎上累積を確定する（リザルト／リプレイの取りこぼし防止）。
     this.flushCoarseIncidentCarry();
+    this.dismissThemeQRental();
     this.status = 'lost';
     this.loseReason = lose;
     this.setPhase('lost');

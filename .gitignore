@@ -60,3 +60,6 @@ Thumbs.db
 
 # playtest output (npm run playtest)
 playtest-out/
+
+# theme P identity check worktree
+.theme-p-origin-main/

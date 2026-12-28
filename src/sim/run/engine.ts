@@ -198,6 +198,7 @@ import {
   recoverSeniorHpBetweenSprints,
 } from './sprintBaselineBuild';
 import { computeWhatIfState, whatIfCacheKey, type WhatIfComputeInput } from './whatIfState';
+import { applyThemePReviewWear, themePSprintModifiers } from '../../rd/themeP/engineHook';
 import type {
   BeatState,
   DifficultyId,
@@ -738,11 +739,12 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    const themePModifiers = themePSprintModifiers(this.currentSprintId, modifiers);
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
       kind,
-      modifiers,
+      modifiers: themePModifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
@@ -751,6 +753,7 @@ export class RunEngine {
       reviewQueue: activeTeam?.reviewQueue ?? 0,
       incidents: activeTeam?.incidents ?? 0,
     });
+    applyThemePReviewWear(this.currentSprintId, this.sprintBaselineInput.cardEffects);
     const initialized = createSprintFromBaselineInput(this.sprintBaselineInput, this.org);
     this.sprintRng = initialized.rng;
     this.sprintTick = 0;

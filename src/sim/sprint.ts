@@ -402,7 +402,9 @@ function advanceBurning(sprint: SprintState, org: OrgState, tick: number): void 
     // 安定中は既知の復旧手順で延焼を止める。炎上時間と通常の手戻りは残すため、
     // 出荷を直接増やさずに下振れの連鎖だけを抑える。
     // RI-73: 鎮火可否は割引後コストと揃える（変更前は CONTAIN_HP == HP_COST == 12）。
-    const incidentHpCost = INCIDENT_HP_COST * sprint.cardEffects.seniorHpCostMul;
+    const incidentHpCost = sprint.themeWOncallActive
+      ? INCIDENT_HP_COST * sprint.cardEffects.seniorHpCostMul * 0
+      : INCIDENT_HP_COST * sprint.cardEffects.seniorHpCostMul;
     if (org.seniorHp >= incidentHpCost || stabilized) {
       // 自動鎮火: シニアが総出で消す。緊急対応より大幅に高くつく受動対応。
       m.contained += 1;

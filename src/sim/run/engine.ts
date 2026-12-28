@@ -19,6 +19,7 @@ import {
   SPRINT_TASK_KIND_WEIGHTS,
 } from '../../data/balance';
 import { CARD_DEFS, getCard } from '../../data/cards';
+import { RECRUIT_ARCHETYPES } from '../../data/members';
 import { getGoalAdjustment } from '../../data/goalAdjustments';
 import { getLever } from '../../data/levers';
 import { DEPARTMENT_DEFS } from '../../data/departments';
@@ -60,6 +61,7 @@ import {
   assignMember,
   canRecruit,
   createInitialRoster,
+  createMember,
   recoverStamina,
   membersReturnedFromLeave,
   planLeaveReturnNotices,
@@ -262,6 +264,51 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマW。既定 neither。本番経路では指定しない。 */
+  themeWMenu?: ThemeWMenu;
+}
+
+/** R&D テーマW: 四半期契約メニューの排他切替。 */
+export type ThemeWMenu = 'neither' | 'always-temp-reviewer' | 'always-oncall';
+
+const THEME_W_TEMP_ID = 'theme-t-temp';
+const THEME_W_TEMP_COST = 10;
+const THEME_W_TEMP_BUDGET_MIN_EXCLUSIVE = 25;
+const THEME_W_ONCALL_COST = 12;
+const THEME_W_ONCALL_BUDGET_REMAINING_MIN_EXCLUSIVE = 15;
+
+function themeWStripTemp(roster: RosterState): RosterState {
+  return {
+    members: roster.members.filter((member) => member.id !== THEME_W_TEMP_ID),
+    nextId: roster.nextId,
+  };
+}
+
+export interface ThemeWDecisionLogEntry {
+  kind: 'temp' | 'oncall';
+  quarter: number;
+  sprintIndex: number;
+  decided: boolean;
+  bought: boolean;
+  budgetBefore: number;
+  budgetAfter: number;
+}
+
+export interface ThemeWInspect {
+  menu: ThemeWMenu;
+  tempCount: number;
+  oncallCount: number;
+  tempPresent: boolean;
+  oncallActive: boolean;
+  oncallQuarter: number | null;
+  rngConsumed: boolean;
+  rosterIds: string[];
+  teamRosterIds: string[];
+  rosterNextId: number;
+  budget: number;
+  quarterNumber: number;
+  sprintIndexInQuarter: number;
+  decisions: ThemeWDecisionLogEntry[];
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +441,24 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマW: 四半期契約メニュー。既定 neither。 */
+  private themeWMenu: ThemeWMenu = 'neither';
+  /** R&D テーマW: 当四半期に臨時契約メンバーを雇ったか。 */
+  private themeWTempRentedThisQuarter = false;
+  /** R&D テーマW: ラン中の臨時契約回数。 */
+  private themeWTempCount = 0;
+  /** R&D テーマW: 臨時契約の加入・離脱が sprintRng を消費したか。 */
+  private themeWTempRngConsumed = false;
+  /** R&D テーマW: 臨時契約メンバーを置いたチーム。 */
+  private themeWTempHomeTeamId: string | null = null;
+  /** R&D テーマW: オンコール外注が有効な四半期（null = なし）。 */
+  private themeWOncallQuarter: number | null = null;
+  /** R&D テーマW: ラン中のオンコール購入回数。 */
+  private themeWOncallPurchaseCount = 0;
+  /** R&D テーマW: オンコール判定が sprintRng を消費したか。 */
+  private themeWOncallRngConsumed = false;
+  /** R&D テーマW: 購入判定ログ（検証用）。 */
+  private themeWDecisionLog: ThemeWDecisionLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +544,14 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeWMenu = init.themeWMenu ?? 'neither';
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマW: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeWMenu(menu: ThemeWMenu): void {
+    this.themeWMenu = menu;
   }
 
   /**
@@ -489,6 +560,12 @@ export class RunEngine {
    */
   private setPhase(next: RunState['phase']): void {
     if (!canTransition(this.phase, next)) throw new RunPhaseError(this.phase, next);
+    if (
+      this.themeWMenu === 'always-temp-reviewer' &&
+      (next === 'lost' || next === 'won' || next === 'quarterReview')
+    ) {
+      this.themeWDismissTemp();
+    }
     this.phase = next;
   }
 
@@ -579,6 +656,14 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.themeWTempRentedThisQuarter = false;
+    this.themeWTempCount = 0;
+    this.themeWTempRngConsumed = false;
+    this.themeWTempHomeTeamId = null;
+    this.themeWOncallQuarter = null;
+    this.themeWOncallPurchaseCount = 0;
+    this.themeWOncallRngConsumed = false;
+    this.themeWDecisionLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -610,6 +695,10 @@ export class RunEngine {
       org: this.org,
       homeEngineers: activeEngineerCount(this.roster),
     });
+    this.themeWTempRentedThisQuarter = false;
+    this.themeWTempCount = 0;
+    this.themeWTempRngConsumed = false;
+    this.themeWTempHomeTeamId = null;
     this.teamRosters = { [this.homeTeamId]: structuredClone(this.roster) };
     this.coarseIncidentCarry = 0;
     this.coarseSecurityTrustRaw = 0;
@@ -738,6 +827,9 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TW: exclusive menu switch. U then T, same insertion point as the adopted diffs.
+    this.applyThemeWOncallDecision();
+    this.themeWMaybeRentTemp();
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -756,6 +848,9 @@ export class RunEngine {
     this.sprintTick = 0;
     this.accumulatorMs = 0;
     this.sprint = initialized.sprint;
+    if (this.themeWMenu === 'always-oncall' && this.themeWOncallQuarter === this.quarterNumber) {
+      this.sprint.themeWOncallActive = true;
+    }
     // パッシブ（レリック等）のみを基準に保持し、手札を配布する（RI-30）。
     this.sprintPassiveEffects = { ...this.sprint.cardEffects };
     const dealRng = createRng(`${this.seed}:deal:${this.currentSprintId}`);
@@ -764,6 +859,173 @@ export class RunEngine {
     this.pendingShopHandIndices = [];
     this.sprint.cardPiles = dealHand(this.deck.length, dealRng, undefined, prefer);
     this.setPhase('sprint');
+  }
+
+  /**
+   * R&D テーマW: always-oncall のとき、各四半期初回 beginSprint で 1 回だけ外注判定する。
+   * budget - 12 > 15 なら予算 12 を支払い、当四半期の Incident 自動鎮火 HP 消耗倍率を 0 にする。
+   */
+  private applyThemeWOncallDecision(): void {
+    if (this.themeWMenu !== 'always-oncall') return;
+    const rngBefore = getRngState(this.sprintRng);
+    const budgetBefore = this.budget;
+    let decided = false;
+    let bought = false;
+    if (this.sprintIndexInQuarter === 1) {
+      decided = true;
+      if (this.budget - THEME_W_ONCALL_COST > THEME_W_ONCALL_BUDGET_REMAINING_MIN_EXCLUSIVE) {
+        this.budget -= THEME_W_ONCALL_COST;
+        this.themeWOncallQuarter = this.quarterNumber;
+        this.themeWOncallPurchaseCount += 1;
+        bought = true;
+      }
+    }
+    this.themeWDecisionLog.push({
+      kind: 'oncall',
+      quarter: this.quarterNumber,
+      sprintIndex: this.sprintIndexInQuarter,
+      decided,
+      bought,
+      budgetBefore,
+      budgetAfter: this.budget,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeWOncallRngConsumed = true;
+  }
+
+  private themeWTempPresent(): boolean {
+    if (this.roster.members.some((member) => member.id === THEME_W_TEMP_ID)) return true;
+    return Object.values(this.teamRosters).some((roster) =>
+      roster.members.some((member) => member.id === THEME_W_TEMP_ID),
+    );
+  }
+
+  private themeWMaybeRentTemp(): void {
+    if (this.themeWMenu !== 'always-temp-reviewer') return;
+    const rngBefore = getRngState(this.sprintRng);
+    const budgetBefore = this.budget;
+    if (this.themeWTempRentedThisQuarter) {
+      this.themeWEnsureTemp();
+      this.themeWPinTemp();
+      this.themeWDecisionLog.push({
+        kind: 'temp',
+        quarter: this.quarterNumber,
+        sprintIndex: this.sprintIndexInQuarter,
+        decided: false,
+        bought: false,
+        budgetBefore,
+        budgetAfter: this.budget,
+      });
+      if (getRngState(this.sprintRng) !== rngBefore) this.themeWTempRngConsumed = true;
+      return;
+    }
+    if (!(this.budget > THEME_W_TEMP_BUDGET_MIN_EXCLUSIVE)) {
+      this.themeWDecisionLog.push({
+        kind: 'temp',
+        quarter: this.quarterNumber,
+        sprintIndex: this.sprintIndexInQuarter,
+        decided: this.sprintIndexInQuarter === 1,
+        bought: false,
+        budgetBefore,
+        budgetAfter: this.budget,
+      });
+      return;
+    }
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    this.budget -= THEME_W_TEMP_COST;
+    const member = createMember(arch, '臨時契約Doc', THEME_W_TEMP_ID);
+    member.assignment = 'review';
+    member.aiAssigned = false;
+    this.roster = {
+      members: [...this.roster.members.filter((item) => item.id !== THEME_W_TEMP_ID), member],
+      nextId: this.roster.nextId,
+    };
+    this.themeWTempRentedThisQuarter = true;
+    this.themeWTempCount += 1;
+    this.themeWTempHomeTeamId = this.activeTeamId;
+    this.syncActiveTeamFromOrg();
+    this.themeWDecisionLog.push({
+      kind: 'temp',
+      quarter: this.quarterNumber,
+      sprintIndex: this.sprintIndexInQuarter,
+      decided: true,
+      bought: true,
+      budgetBefore,
+      budgetAfter: this.budget,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeWTempRngConsumed = true;
+  }
+
+  private themeWEnsureTemp(): void {
+    if (this.roster.members.some((member) => member.id === THEME_W_TEMP_ID)) return;
+    if (this.themeWTempHomeTeamId && this.activeTeamId !== this.themeWTempHomeTeamId) return;
+    const cached = this.themeWTempHomeTeamId
+      ? this.teamRosters[this.themeWTempHomeTeamId]
+      : undefined;
+    const fromCache = cached?.members.find((member) => member.id === THEME_W_TEMP_ID);
+    if (fromCache) {
+      this.roster = {
+        members: [...this.roster.members, { ...fromCache }],
+        nextId: this.roster.nextId,
+      };
+      this.syncActiveTeamFromOrg();
+      return;
+    }
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    const member = createMember(arch, '臨時契約Doc', THEME_W_TEMP_ID);
+    member.assignment = 'review';
+    member.aiAssigned = false;
+    this.roster = { members: [...this.roster.members, member], nextId: this.roster.nextId };
+    this.syncActiveTeamFromOrg();
+  }
+
+  private themeWPinTemp(): void {
+    const member = this.roster.members.find((item) => item.id === THEME_W_TEMP_ID);
+    if (!member || member.onLeave || member.assignment === 'review') return;
+    const otherCoder = this.roster.members.some(
+      (item) => item.id !== THEME_W_TEMP_ID && !item.onLeave && item.assignment === 'coding',
+    );
+    if (!otherCoder) return;
+    this.roster = assignMember(this.roster, THEME_W_TEMP_ID, 'review');
+    this.syncActiveTeamFromOrg();
+  }
+
+  private themeWDismissTemp(): void {
+    if (this.themeWMenu !== 'always-temp-reviewer' && !this.themeWTempPresent()) return;
+    const rngBefore = getRngState(this.sprintRng);
+    this.roster = themeWStripTemp(this.roster);
+    for (const [teamId, roster] of Object.entries(this.teamRosters)) {
+      this.teamRosters[teamId] = themeWStripTemp(roster);
+    }
+    this.themeWTempRentedThisQuarter = false;
+    this.themeWTempHomeTeamId = null;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeWTempRngConsumed = true;
+  }
+
+  /** R&D 検証用。契約回数・排他状態・RNG 消費・ロスターを返す。 */
+  themeWInspect(): ThemeWInspect {
+    const teamRosterIds = Object.values(this.teamRosters).flatMap((roster) =>
+      roster.members.map((member) => member.id),
+    );
+    return {
+      menu: this.themeWMenu,
+      tempCount: this.themeWTempCount,
+      oncallCount: this.themeWOncallPurchaseCount,
+      tempPresent: this.themeWTempPresent(),
+      oncallActive:
+        this.themeWMenu === 'always-oncall' && this.themeWOncallQuarter === this.quarterNumber,
+      oncallQuarter: this.themeWOncallQuarter,
+      rngConsumed: this.themeWTempRngConsumed || this.themeWOncallRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      teamRosterIds,
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      decisions: this.themeWDecisionLog.map((entry) => ({ ...entry })),
+    };
   }
 
   /**
@@ -930,6 +1192,8 @@ export class RunEngine {
           orgScale: orgScaleForTrend,
         }),
       ];
+      // TT: quarter's last sprint finished; contractor leaves here.
+      if (this.themeWMenu === 'always-temp-reviewer') this.themeWDismissTemp();
       // 集計はここで確定する。結果画面の確認では再計算せず、四半期レビューへ一度だけ進む。
       this.setPhase('result');
       return;
@@ -1190,6 +1454,8 @@ export class RunEngine {
 
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    if (this.themeWMenu === 'always-temp-reviewer') this.themeWDismissTemp();
+    this.themeWOncallQuarter = null;
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

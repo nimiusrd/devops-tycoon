@@ -115,18 +115,20 @@ export function playThemeQRun(
   const proto = RunEngine.prototype;
   const originalSnapshot = proto.snapshot;
   let lastQuarter = 1;
-  let lastInspect: ReturnType<RunEngine['themeQInspect']> | null = null;
-  let lastBudget = 0;
-  let lastRosterIds: string[] = [];
-  let lastRentalCount = 0;
+  const captured: {
+    inspect: ReturnType<RunEngine['themeQInspect']> | null;
+    budget: number;
+    rosterIds: string[];
+    rentalCount: number;
+  } = { inspect: null, budget: 0, rosterIds: [], rentalCount: 0 };
 
   proto.snapshot = function patchedSnapshot(this: RunEngine) {
     const snap = originalSnapshot.call(this);
-    lastBudget = snap.budget;
-    lastRosterIds = snap.roster.members.map((member) => member.id);
+    captured.budget = snap.budget;
+    captured.rosterIds = snap.roster.members.map((member) => member.id);
     const inspect = this.themeQInspect();
-    lastInspect = inspect;
-    lastRentalCount = inspect.rentalCount;
+    captured.inspect = inspect;
+    captured.rentalCount = inspect.rentalCount;
     if (inspect.rngConsumedByRental) {
       issues.push({
         kind: 'rngConsumed',
@@ -160,10 +162,10 @@ export function playThemeQRun(
 
   try {
     const log = runOnce(seed, difficulty, THEME_Q_POLICY);
-    if (!lastInspect) {
+    const inspect = captured.inspect;
+    if (!inspect) {
       throw new Error(`engine snapshot を捕捉できなかった: ${difficulty} ${seed} ${condition}`);
     }
-    const inspect = lastInspect;
     if (inspect.rngConsumedByRental) {
       issues.push({
         kind: 'rngConsumed',
@@ -182,8 +184,11 @@ export function playThemeQRun(
     }
     return {
       log,
-      result: runResultFromLog(log, condition, lastRentalCount),
-      fingerprint: fingerprintFromLog(log, { budget: lastBudget, rosterIds: lastRosterIds }),
+      result: runResultFromLog(log, condition, captured.rentalCount),
+      fingerprint: fingerprintFromLog(log, {
+        budget: captured.budget,
+        rosterIds: captured.rosterIds,
+      }),
       issues,
     };
   } finally {

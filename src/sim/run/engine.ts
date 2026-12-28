@@ -78,6 +78,15 @@ import type {
 } from '../member/types';
 import { evaluateBoss, evaluateLose, evaluateWinType } from '../outcome';
 import { createRng, createRngFromState, getRngState } from '../rng';
+import {
+  THEME_AB_PACEDOWN_TASK_COUNT_MUL,
+  THEME_AB_QA_BUDGET_REMAINING_MIN_EXCLUSIVE,
+  THEME_AB_QA_COST,
+  THEME_AB_QA_INCIDENT_RATE_MUL,
+  type ThemeABInspect,
+  type ThemeABMenu,
+  type ThemeABSprintLogEntry,
+} from '../../rd/themeAB/runtime';
 import { planRecruitment, recruitPhaseKey } from './recruitment';
 import { DEFAULT_SEED } from '../seed';
 import {
@@ -193,6 +202,7 @@ import {
 import type { SprintBaselineInput } from './sprintBaseline';
 import {
   applyTrialAiDependencyPressure,
+  bossTaskFloor,
   buildSprintBaselineInput,
   computeInfraCost,
   recoverSeniorHpBetweenSprints,
@@ -262,6 +272,8 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマAB。既定 neither。本番経路では指定しない。 */
+  themeABMenu?: ThemeABMenu;
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +406,20 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマAB: 排他メニュー。既定 neither。 */
+  private themeABMenu: ThemeABMenu = 'neither';
+  /** R&D テーマAB: Theme Z ペースダウンが有効な四半期（null = なし）。 */
+  private tzPacedownQuarter: number | null = null;
+  /** R&D テーマAB: Theme V 外部 QA 支援が有効な四半期（null = なし）。 */
+  private tvQaQuarter: number | null = null;
+  /** R&D テーマAB: 四半期初回判定でペースダウンを有効化した回数。 */
+  private themeABPacedownCount = 0;
+  /** R&D テーマAB: 外部 QA 支援の購入回数。 */
+  private themeABQaCount = 0;
+  /** R&D テーマAB: 判定が sprintRng を消費したか。 */
+  private themeABRngConsumed = false;
+  /** R&D テーマAB: スプリント開始時の検証ログ。snapshot には載せない。 */
+  private themeABSprintLog: ThemeABSprintLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +505,14 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeABMenu = init.themeABMenu ?? 'neither';
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマAB: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeABMenu(menu: ThemeABMenu): void {
+    this.themeABMenu = menu;
   }
 
   /**
@@ -579,6 +611,12 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.tzPacedownQuarter = null;
+    this.tvQaQuarter = null;
+    this.themeABPacedownCount = 0;
+    this.themeABQaCount = 0;
+    this.themeABRngConsumed = false;
+    this.themeABSprintLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,26 +776,43 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TAB: exclusive menu. Z then V, after applyImmediateLose and before baseline build.
+    const sprintModifiers =
+      this.themeABMenu === 'neither' ? modifiers : this.applyThemeABMenu(modifiers);
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
       kind,
-      modifiers,
+      modifiers: sprintModifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    if (this.themeABMenu !== 'neither') {
+      this.applyThemeABQaIncidentRate(baseline);
+      const themeABLog = this.themeABSprintLog[this.themeABSprintLog.length - 1];
+      if (themeABLog) themeABLog.taskCountBaseline = baseline.config.taskCount;
+    }
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
       reviewQueue: activeTeam?.reviewQueue ?? 0,
       incidents: activeTeam?.incidents ?? 0,
     });
+    if (this.themeABMenu !== 'neither') {
+      const themeABLog = this.themeABSprintLog[this.themeABSprintLog.length - 1];
+      if (themeABLog) themeABLog.taskCountFinal = this.sprintBaselineInput.config.taskCount;
+    }
     const initialized = createSprintFromBaselineInput(this.sprintBaselineInput, this.org);
     this.sprintRng = initialized.rng;
     this.sprintTick = 0;
     this.accumulatorMs = 0;
     this.sprint = initialized.sprint;
     // パッシブ（レリック等）のみを基準に保持し、手札を配布する（RI-30）。
+    // QA の ×0.65 は開始時 cardEffects に載せたあとコピーするため、カード発動後の再合成にも残る。
     this.sprintPassiveEffects = { ...this.sprint.cardEffects };
+    if (this.themeABMenu !== 'neither') {
+      const themeABLog = this.themeABSprintLog[this.themeABSprintLog.length - 1];
+      if (themeABLog) themeABLog.passiveMul = this.sprintPassiveEffects.incidentRateMul;
+    }
     const dealRng = createRng(`${this.seed}:deal:${this.currentSprintId}`);
     // RI-78: ショップで買ったカードは次スプリント手札へ優先配布する。
     const prefer = this.pendingShopHandIndices;
@@ -801,6 +856,135 @@ export class RunEngine {
       },
       { roster, org, kind, modifiers, seed, playedCards },
     );
+  }
+
+  /**
+   * R&D テーマAB: `applyImmediateLose()` の後・`buildSprintBaselineInput()` の前に判定する。
+   * Z → V の順。排他なので同一四半期に両方は有効にならない。
+   * neither では呼ばない。
+   */
+  private applyThemeABMenu(modifiers: SprintModifierDelta): SprintModifierDelta {
+    const budgetBefore = this.budget;
+    const rosterIdsBefore = this.roster.members.map((member) => member.id);
+    const rosterNextIdBefore = this.roster.nextId;
+    const rngBefore = getRngState(this.sprintRng);
+    const pacedownQuarterBefore = this.tzPacedownQuarter;
+    const qaQuarterBefore = this.tvQaQuarter;
+
+    let pacedownDecided = false;
+    if (this.themeABMenu === 'always-pacedown' && this.sprintIndexInQuarter === 1) {
+      pacedownDecided = true;
+      this.tzPacedownQuarter = this.quarterNumber;
+      this.themeABPacedownCount += 1;
+    }
+    const pacedownActive =
+      this.themeABMenu === 'always-pacedown' && this.tzPacedownQuarter === this.quarterNumber;
+    const modBefore = modifiers.taskCountMul ?? 1;
+    const sprintModifiers = pacedownActive
+      ? { ...modifiers, taskCountMul: modBefore * THEME_AB_PACEDOWN_TASK_COUNT_MUL }
+      : modifiers;
+
+    let qaDecided = false;
+    let qaBought = false;
+    if (this.themeABMenu === 'always-external-qa' && this.sprintIndexInQuarter === 1) {
+      qaDecided = true;
+      if (this.budget - THEME_AB_QA_COST > THEME_AB_QA_BUDGET_REMAINING_MIN_EXCLUSIVE) {
+        this.budget -= THEME_AB_QA_COST;
+        this.tvQaQuarter = this.quarterNumber;
+        this.themeABQaCount += 1;
+        qaBought = true;
+      }
+    }
+    const qaActive =
+      this.themeABMenu === 'always-external-qa' && this.tvQaQuarter === this.quarterNumber;
+
+    this.themeABSprintLog.push({
+      sprintId: this.currentSprintId,
+      quarter: this.quarterNumber,
+      index: this.sprintIndexInQuarter,
+      kind: this.currentSprintKind,
+      pacedownDecided,
+      pacedownActive,
+      pacedownQuarterBefore,
+      pacedownQuarterAfter: this.tzPacedownQuarter,
+      qaDecided,
+      qaBought,
+      qaActive,
+      qaQuarterBefore,
+      qaQuarterAfter: this.tvQaQuarter,
+      modBefore,
+      modAfter: sprintModifiers.taskCountMul ?? 1,
+      mulBefore: null,
+      mulAfter: null,
+      passiveMul: null,
+      budgetBefore,
+      budgetAfter: this.budget,
+      rosterIdsBefore,
+      rosterIdsAfter: this.roster.members.map((member) => member.id),
+      rosterNextIdBefore,
+      rosterNextIdAfter: this.roster.nextId,
+      rngBefore,
+      rngAfter: getRngState(this.sprintRng),
+      taskCountBaseline: null,
+      taskCountFinal: null,
+      bossTaskFloor: bossTaskFloor(this.difficulty),
+      difficulty: this.difficulty,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeABRngConsumed = true;
+
+    return sprintModifiers;
+  }
+
+  /**
+   * R&D テーマAB: 当四半期の全スプリントで incidentRateMul に 0.65 を掛ける。
+   * 開始時の [0.3, 3] クランプは掛けず、カード発動後は既存の clampCardEffects が再合成する。
+   */
+  private applyThemeABQaIncidentRate(baseline: SprintBaselineInput): void {
+    const mulBefore = baseline.cardEffects.incidentRateMul;
+    const qaActive =
+      this.themeABMenu === 'always-external-qa' && this.tvQaQuarter === this.quarterNumber;
+    if (qaActive) {
+      baseline.cardEffects = {
+        ...baseline.cardEffects,
+        incidentRateMul: mulBefore * THEME_AB_QA_INCIDENT_RATE_MUL,
+      };
+    }
+    const themeABLog = this.themeABSprintLog[this.themeABSprintLog.length - 1];
+    if (themeABLog) {
+      themeABLog.mulBefore = mulBefore;
+      themeABLog.mulAfter = baseline.cardEffects.incidentRateMul;
+    }
+  }
+
+  /** R&D 検証用。モード・有効四半期・判定回数・開始ログを返す。snapshot には含めない。 */
+  themeABInspect(): ThemeABInspect {
+    const last = this.themeABSprintLog[this.themeABSprintLog.length - 1];
+    return {
+      menu: this.themeABMenu,
+      pacedownCount: this.themeABPacedownCount,
+      qaCount: this.themeABQaCount,
+      pacedownActive:
+        this.themeABMenu === 'always-pacedown' && this.tzPacedownQuarter === this.quarterNumber,
+      qaActive:
+        this.themeABMenu === 'always-external-qa' && this.tvQaQuarter === this.quarterNumber,
+      pacedownQuarter: this.tzPacedownQuarter,
+      qaQuarter: this.tvQaQuarter,
+      rngConsumed: this.themeABRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      incidentRateMul: this.sprint?.cardEffects.incidentRateMul ?? null,
+      sprintPassiveIncidentRateMul: this.sprint ? this.sprintPassiveEffects.incidentRateMul : null,
+      lastMulBefore: last?.mulBefore ?? null,
+      lastMulAfter: last?.mulAfter ?? null,
+      sprintLog: this.themeABSprintLog.map((entry) => ({
+        ...entry,
+        rosterIdsBefore: [...entry.rosterIdsBefore],
+        rosterIdsAfter: [...entry.rosterIdsAfter],
+      })),
+    };
   }
 
   /** 進行中スプリントを dtMs 分だけ固定タイムステップで進める。 */
@@ -1190,6 +1374,8 @@ export class RunEngine {
 
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.tzPacedownQuarter = null;
+    this.tvQaQuarter = null;
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

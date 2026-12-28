@@ -94,6 +94,12 @@ import {
   stepSprint,
   summarizeSprint,
 } from '../sprint';
+import {
+  getThemeUOncallMode,
+  setThemeUOncallActive,
+  THEME_U_ONCALL_BUDGET_REMAINING_MIN_EXCLUSIVE,
+  THEME_U_ONCALL_COST,
+} from '../../rd/themeU/runtime';
 import type {
   ActionId,
   ActionTarget,
@@ -394,6 +400,12 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** TU experiment: quarter number in which on-call outsource is active (null = none). */
+  private tuOncallQuarter: number | null = null;
+  /** TU experiment: ラン中の外注購入回数。 */
+  private tuOncallPurchaseCount = 0;
+  /** TU experiment: 外注判定が sprintRng を消費したか。 */
+  private tuOncallRngConsumed = false;
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -579,6 +591,10 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.tuOncallQuarter = null;
+    this.tuOncallPurchaseCount = 0;
+    this.tuOncallRngConsumed = false;
+    setThemeUOncallActive(false);
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,6 +754,7 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    this.applyThemeUOncallDecision();
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -764,6 +781,45 @@ export class RunEngine {
     this.pendingShopHandIndices = [];
     this.sprint.cardPiles = dealHand(this.deck.length, dealRng, undefined, prefer);
     this.setPhase('sprint');
+  }
+
+  /**
+   * R&D テーマU: 各四半期初回 beginSprint で 1 回だけ外注判定する。
+   * always-oncall かつ budget - 12 > 15 のとき予算 12 を支払い、当四半期の
+   * Incident 自動鎮火 HP 消耗倍率を 0 にする。RNG・ロスター・レビュー消耗は触らない。
+   */
+  private applyThemeUOncallDecision(): void {
+    const rngBefore = getRngState(this.sprintRng);
+    const mode = getThemeUOncallMode();
+    if (mode === 'always-oncall' && this.sprintIndexInQuarter === 1) {
+      if (this.budget - THEME_U_ONCALL_COST > THEME_U_ONCALL_BUDGET_REMAINING_MIN_EXCLUSIVE) {
+        this.budget -= THEME_U_ONCALL_COST;
+        this.tuOncallQuarter = this.quarterNumber;
+        this.tuOncallPurchaseCount += 1;
+      }
+    }
+    const active = mode === 'always-oncall' && this.tuOncallQuarter === this.quarterNumber;
+    setThemeUOncallActive(active);
+    if (getRngState(this.sprintRng) !== rngBefore) this.tuOncallRngConsumed = true;
+  }
+
+  /** R&D 検証用。外注回数・当四半期の有効状態・RNG 消費・ロスターを返す。 */
+  themeUInspect(): {
+    mode: ReturnType<typeof getThemeUOncallMode>;
+    oncallQuarter: number | null;
+    purchaseCount: number;
+    rngConsumedByOncall: boolean;
+    rosterIds: string[];
+    rosterNextId: number;
+  } {
+    return {
+      mode: getThemeUOncallMode(),
+      oncallQuarter: this.tuOncallQuarter,
+      purchaseCount: this.tuOncallPurchaseCount,
+      rngConsumedByOncall: this.tuOncallRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      rosterNextId: this.roster.nextId,
+    };
   }
 
   /**

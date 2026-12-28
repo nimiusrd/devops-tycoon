@@ -103,9 +103,22 @@ describe('workflowRunsPath', () => {
   it('状態を指定せず、一つの一覧で後から実行中かを判定できる', () => {
     const path = workflowRunsPath('nimiusrd/devops-tycoon', 'cursor/topic');
 
+    expect(path).toContain('workflows/ci.yml/runs?');
     expect(path).toContain('event=pull_request');
     expect(path).toContain('branch=cursor%2Ftopic');
     expect(path).not.toContain('status=');
+  });
+
+  it('指定した workflow ファイルの run だけを見る', () => {
+    const path = workflowRunsPath('nimiusrd/devops-tycoon', 'cursor/topic', 'e2e-pr.yml');
+
+    expect(path).toContain('workflows/e2e-pr.yml/runs?');
+  });
+
+  it('workflow ファイル名にパス区切りを受け付けない', () => {
+    expect(() => workflowRunsPath('nimiusrd/devops-tycoon', 'topic', '../ci.yml')).toThrow(
+      /workflowFile/,
+    );
   });
 });
 

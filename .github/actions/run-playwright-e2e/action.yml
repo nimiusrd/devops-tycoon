@@ -1,0 +1,90 @@
+name: Run Playwright E2E
+description: Playwright の E2E を実行し、HTML レポートと trace を artifact に残す
+
+inputs:
+  workflow_name:
+    description: Job summary に出すワークフロー名
+    required: true
+  check_name:
+    description: Job summary に出すチェック名
+    required: true
+  event_name:
+    description: schedule / workflow_dispatch / pull_request
+    required: true
+  target_sha:
+    description: テストするコミット
+    required: true
+  baseline_sha:
+    description: 差分の起点。空なら比較元なし
+    required: false
+    default: ''
+  baseline_label:
+    description: 比較元 SHA の表示名
+    required: false
+    default: '前回成功 SHA'
+  baseline_url:
+    description: 比較元 run の URL。空なら出さない
+    required: false
+    default: ''
+  lookup_failed:
+    description: 前回成功 SHA の取得に失敗したか
+    required: false
+    default: 'false'
+  head_sha:
+    description: PR head。差分の終点に使い、対象 SHA と違うときだけ summary に出す
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Record target and baseline
+      shell: bash
+      env:
+        WORKFLOW_NAME: ${{ inputs.workflow_name }}
+        CHECK_NAME: ${{ inputs.check_name }}
+        EVENT_NAME: ${{ inputs.event_name }}
+        TARGET_SHA: ${{ inputs.target_sha }}
+        BASELINE_LABEL: ${{ inputs.baseline_label }}
+        BASELINE_SHA: ${{ inputs.baseline_sha }}
+        BASELINE_URL: ${{ inputs.baseline_url }}
+        HEAD_SHA: ${{ inputs.head_sha }}
+        LOOKUP_FAILED: ${{ inputs.lookup_failed }}
+        REPOSITORY: ${{ github.repository }}
+        SKIPPED: 'false'
+      run: node scripts/plan-daily-e2e.mjs summary
+
+    - shell: bash
+      run: npm ci
+
+    - shell: bash
+      run: npx playwright install --with-deps chromium webkit
+
+    - shell: bash
+      run: npm run test:e2e -- --workers=2
+
+    - name: Verify production chunk recovery
+      shell: bash
+      run: |
+        npm run build
+        npm run test:e2e -- tests/e2e/webgl-availability.spec.ts --grep 'チャンク取得' --workers=1
+      env:
+        PLAYWRIGHT_PREVIEW: '1'
+        PLAYWRIGHT_PORT: '5175'
+        PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/production
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-report
+        path: playwright-report/
+        if-no-files-found: warn
+        retention-days: 14
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-traces
+        path: test-results/
+        if-no-files-found: warn
+        retention-days: 14

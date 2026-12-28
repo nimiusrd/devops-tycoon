@@ -24,7 +24,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL,
-    trace: 'on-first-retry',
+    // CI の失敗は再試行前の試行も含めて trace を残す。日次 E2E の artifact から追えるようにする。
+    trace: process.env.CI ? 'retain-on-failure' : 'on-first-retry',
     // Chromium の場所が特殊な環境向け（gallery の GALLERY_CHROMIUM と同じ発想）。
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM } }

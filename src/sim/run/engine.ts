@@ -19,6 +19,7 @@ import {
   SPRINT_TASK_KIND_WEIGHTS,
 } from '../../data/balance';
 import { CARD_DEFS, getCard } from '../../data/cards';
+import { RECRUIT_ARCHETYPES } from '../../data/members';
 import { getGoalAdjustment } from '../../data/goalAdjustments';
 import { getLever } from '../../data/levers';
 import { DEPARTMENT_DEFS } from '../../data/departments';
@@ -60,6 +61,7 @@ import {
   assignMember,
   canRecruit,
   createInitialRoster,
+  createMember,
   recoverStamina,
   membersReturnedFromLeave,
   planLeaveReturnNotices,
@@ -262,6 +264,26 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+}
+
+// TT: Theme T temporary contractor (experiment only)
+const TT_ID = 'theme-t-temp';
+const TT_COST = 10;
+const TT_BUDGET_MIN_EXCLUSIVE = 25;
+function ttGlobal(): typeof globalThis & {
+  __ttStrategy?: string;
+  __ttTrace?: unknown[];
+} {
+  return globalThis as typeof globalThis & {
+    __ttStrategy?: string;
+    __ttTrace?: unknown[];
+  };
+}
+function ttMode(): string | undefined {
+  return ttGlobal().__ttStrategy;
+}
+function ttStrip(roster: RosterState): RosterState {
+  return { members: roster.members.filter((m) => m.id !== TT_ID), nextId: roster.nextId };
 }
 
 function emptyTotals(): RunTotals {
@@ -489,6 +511,10 @@ export class RunEngine {
    */
   private setPhase(next: RunState['phase']): void {
     if (!canTransition(this.phase, next)) throw new RunPhaseError(this.phase, next);
+    if (next === 'lost' || next === 'won' || next === 'quarterReview') {
+      this.ttDismiss();
+    }
+    this.ttObserve(next);
     this.phase = next;
   }
 
@@ -610,6 +636,10 @@ export class RunEngine {
       org: this.org,
       homeEngineers: activeEngineerCount(this.roster),
     });
+    this.ttRentedThisQuarter = false;
+    this.ttCount = 0;
+    this.ttRngConsumed = false;
+    this.ttHomeTeamId = null;
     this.teamRosters = { [this.homeTeamId]: structuredClone(this.roster) };
     this.coarseIncidentCarry = 0;
     this.coarseSecurityTrustRaw = 0;
@@ -738,6 +768,7 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    this.ttMaybeRent();
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -764,6 +795,107 @@ export class RunEngine {
     this.pendingShopHandIndices = [];
     this.sprint.cardPiles = dealHand(this.deck.length, dealRng, undefined, prefer);
     this.setPhase('sprint');
+  }
+
+  // TT: state
+  private ttRentedThisQuarter = false;
+  private ttCount = 0;
+  private ttRngConsumed = false;
+  private ttHomeTeamId: string | null = null;
+
+  private ttPresent(): boolean {
+    if (this.roster.members.some((m) => m.id === TT_ID)) return true;
+    return Object.values(this.teamRosters).some((r) => r.members.some((m) => m.id === TT_ID));
+  }
+
+  private ttObserve(phase: string): void {
+    const g = ttGlobal();
+    if (!g.__ttTrace) return;
+    g.__ttTrace.push({
+      phase,
+      status: this.status,
+      quarter: this.quarterNumber,
+      sprintsPlayed: this.sprintsPlayed,
+      present: this.ttPresent(),
+      count: this.ttCount,
+      rng: this.ttRngConsumed,
+      budget: this.budget,
+      rosterIds: this.roster.members.map((m) => m.id),
+      nextId: this.roster.nextId,
+    });
+  }
+
+  private ttMaybeRent(): void {
+    if (ttMode() !== 'always-rent') return;
+    const before = getRngState(this.sprintRng);
+    if (this.ttRentedThisQuarter) {
+      this.ttEnsure();
+      this.ttPin();
+      if (getRngState(this.sprintRng) !== before) this.ttRngConsumed = true;
+      return;
+    }
+    if (!(this.budget > TT_BUDGET_MIN_EXCLUSIVE)) return;
+    const arch = RECRUIT_ARCHETYPES.find((a) => a.id === 'recruit-doc');
+    if (!arch) return;
+    this.budget -= TT_COST;
+    const m = createMember(arch, '臨時契約Doc', TT_ID);
+    m.assignment = 'review';
+    m.aiAssigned = false;
+    this.roster = {
+      members: [...this.roster.members.filter((x) => x.id !== TT_ID), m],
+      nextId: this.roster.nextId,
+    };
+    this.ttRentedThisQuarter = true;
+    this.ttCount += 1;
+    this.ttHomeTeamId = this.activeTeamId;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== before) this.ttRngConsumed = true;
+  }
+
+  private ttEnsure(): void {
+    if (this.roster.members.some((m) => m.id === TT_ID)) return;
+    if (this.ttHomeTeamId && this.activeTeamId !== this.ttHomeTeamId) return;
+    const cached = this.ttHomeTeamId ? this.teamRosters[this.ttHomeTeamId] : undefined;
+    const fromCache = cached?.members.find((m) => m.id === TT_ID);
+    if (fromCache) {
+      this.roster = {
+        members: [...this.roster.members, { ...fromCache }],
+        nextId: this.roster.nextId,
+      };
+      this.syncActiveTeamFromOrg();
+      return;
+    }
+    const arch = RECRUIT_ARCHETYPES.find((a) => a.id === 'recruit-doc');
+    if (!arch) return;
+    const m = createMember(arch, '臨時契約Doc', TT_ID);
+    m.assignment = 'review';
+    m.aiAssigned = false;
+    this.roster = { members: [...this.roster.members, m], nextId: this.roster.nextId };
+    this.syncActiveTeamFromOrg();
+  }
+
+  private ttPin(): void {
+    const m = this.roster.members.find((x) => x.id === TT_ID);
+    if (!m || m.onLeave || m.assignment === 'review') return;
+    const otherCoder = this.roster.members.some(
+      (x) => x.id !== TT_ID && !x.onLeave && x.assignment === 'coding',
+    );
+    if (!otherCoder) return;
+    this.roster = assignMember(this.roster, TT_ID, 'review');
+    this.syncActiveTeamFromOrg();
+  }
+
+  private ttDismiss(): void {
+    if (ttMode() !== 'always-rent' && !this.ttPresent()) return;
+    const before = getRngState(this.sprintRng);
+    this.roster = ttStrip(this.roster);
+    for (const [teamId, roster] of Object.entries(this.teamRosters)) {
+      this.teamRosters[teamId] = ttStrip(roster);
+    }
+    this.ttRentedThisQuarter = false;
+    this.ttHomeTeamId = null;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== before) this.ttRngConsumed = true;
   }
 
   /**
@@ -930,6 +1062,8 @@ export class RunEngine {
           orgScale: orgScaleForTrend,
         }),
       ];
+      // TT: quarter's last sprint finished; contractor leaves here.
+      this.ttDismiss();
       // 集計はここで確定する。結果画面の確認では再計算せず、四半期レビューへ一度だけ進む。
       this.setPhase('result');
       return;
@@ -1190,6 +1324,7 @@ export class RunEngine {
 
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.ttDismiss();
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

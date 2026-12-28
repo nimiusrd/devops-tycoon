@@ -262,6 +262,55 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマX。既定 neither。本番経路では指定しない。 */
+  themeXMenu?: ThemeXMenu;
+}
+
+/** R&D テーマX: 四半期契約メニューの排他切替。 */
+export type ThemeXMenu = 'neither' | 'always-qa' | 'always-oncall';
+
+const THEME_X_CONTRACT_COST = 12;
+const THEME_X_BUDGET_REMAINING_MIN_EXCLUSIVE = 15;
+const THEME_X_QA_INCIDENT_RATE_MUL = 0.65;
+
+export interface ThemeXDecisionLogEntry {
+  kind: 'qa' | 'oncall';
+  quarter: number;
+  sprintIndex: number;
+  decided: boolean;
+  bought: boolean;
+  budgetBefore: number;
+  budgetAfter: number;
+}
+
+export interface ThemeXSprintMulLogEntry {
+  quarter: number;
+  sprintIndex: number;
+  qaActive: boolean;
+  mulBefore: number;
+  mulAfter: number;
+}
+
+export interface ThemeXInspect {
+  menu: ThemeXMenu;
+  qaCount: number;
+  oncallCount: number;
+  qaActive: boolean;
+  oncallActive: boolean;
+  qaQuarter: number | null;
+  oncallQuarter: number | null;
+  rngConsumed: boolean;
+  rosterIds: string[];
+  rosterNextId: number;
+  budget: number;
+  quarterNumber: number;
+  sprintIndexInQuarter: number;
+  incidentRateMul: number | null;
+  sprintPassiveIncidentRateMul: number | null;
+  lastMulBefore: number | null;
+  lastMulAfter: number | null;
+  decisions: ThemeXDecisionLogEntry[];
+  sprintMuls: ThemeXSprintMulLogEntry[];
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +443,22 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマX: 四半期契約メニュー。既定 neither。 */
+  private themeXMenu: ThemeXMenu = 'neither';
+  /** R&D テーマX: 外部 QA 支援が有効な四半期（null = なし）。 */
+  private themeXQaQuarter: number | null = null;
+  /** R&D テーマX: オンコール外注が有効な四半期（null = なし）。 */
+  private themeXOncallQuarter: number | null = null;
+  /** R&D テーマX: ラン中の外部 QA 購入回数。 */
+  private themeXQaPurchaseCount = 0;
+  /** R&D テーマX: ラン中のオンコール購入回数。 */
+  private themeXOncallPurchaseCount = 0;
+  /** R&D テーマX: 契約判定が sprintRng を消費したか。 */
+  private themeXRngConsumed = false;
+  /** R&D テーマX: 購入判定ログ（検証用）。 */
+  private themeXDecisionLog: ThemeXDecisionLogEntry[] = [];
+  /** R&D テーマX: スプリント開始時の incidentRateMul ログ（検証用）。 */
+  private themeXSprintMulLog: ThemeXSprintMulLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +544,14 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeXMenu = init.themeXMenu ?? 'neither';
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマX: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeXMenu(menu: ThemeXMenu): void {
+    this.themeXMenu = menu;
   }
 
   /**
@@ -579,6 +650,13 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.themeXQaQuarter = null;
+    this.themeXOncallQuarter = null;
+    this.themeXQaPurchaseCount = 0;
+    this.themeXOncallPurchaseCount = 0;
+    this.themeXRngConsumed = false;
+    this.themeXDecisionLog = [];
+    this.themeXSprintMulLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,6 +816,9 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TX: exclusive menu switch. V then U, same insertion point as the adopted diffs.
+    this.applyThemeXQaDecision();
+    this.applyThemeXOncallDecision();
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -745,6 +826,7 @@ export class RunEngine {
       modifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    this.applyThemeXQaIncidentRate(baseline);
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
@@ -756,7 +838,11 @@ export class RunEngine {
     this.sprintTick = 0;
     this.accumulatorMs = 0;
     this.sprint = initialized.sprint;
+    if (this.themeXMenu === 'always-oncall' && this.themeXOncallQuarter === this.quarterNumber) {
+      this.sprint.themeXOncallActive = true;
+    }
     // パッシブ（レリック等）のみを基準に保持し、手札を配布する（RI-30）。
+    // QA の ×0.65 は開始時 cardEffects に載せたあとコピーするため、カード発動後の再合成にも残る。
     this.sprintPassiveEffects = { ...this.sprint.cardEffects };
     const dealRng = createRng(`${this.seed}:deal:${this.currentSprintId}`);
     // RI-78: ショップで買ったカードは次スプリント手札へ優先配布する。
@@ -764,6 +850,119 @@ export class RunEngine {
     this.pendingShopHandIndices = [];
     this.sprint.cardPiles = dealHand(this.deck.length, dealRng, undefined, prefer);
     this.setPhase('sprint');
+  }
+
+  /**
+   * R&D テーマX: always-qa のとき、各四半期初回 beginSprint で 1 回だけ契約判定する。
+   * budget - 12 > 15 なら予算 12 を支払い、当四半期の外部 QA 支援を有効化する。
+   */
+  private applyThemeXQaDecision(): void {
+    if (this.themeXMenu !== 'always-qa') return;
+    const rngBefore = getRngState(this.sprintRng);
+    const budgetBefore = this.budget;
+    let decided = false;
+    let bought = false;
+    if (this.sprintIndexInQuarter === 1) {
+      decided = true;
+      if (this.budget - THEME_X_CONTRACT_COST > THEME_X_BUDGET_REMAINING_MIN_EXCLUSIVE) {
+        this.budget -= THEME_X_CONTRACT_COST;
+        this.themeXQaQuarter = this.quarterNumber;
+        this.themeXQaPurchaseCount += 1;
+        bought = true;
+      }
+    }
+    this.themeXDecisionLog.push({
+      kind: 'qa',
+      quarter: this.quarterNumber,
+      sprintIndex: this.sprintIndexInQuarter,
+      decided,
+      bought,
+      budgetBefore,
+      budgetAfter: this.budget,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeXRngConsumed = true;
+  }
+
+  /**
+   * R&D テーマX: always-oncall のとき、各四半期初回 beginSprint で 1 回だけ外注判定する。
+   * budget - 12 > 15 なら予算 12 を支払い、当四半期の Incident 自動鎮火 HP 消耗倍率を 0 にする。
+   */
+  private applyThemeXOncallDecision(): void {
+    if (this.themeXMenu !== 'always-oncall') return;
+    const rngBefore = getRngState(this.sprintRng);
+    const budgetBefore = this.budget;
+    let decided = false;
+    let bought = false;
+    if (this.sprintIndexInQuarter === 1) {
+      decided = true;
+      if (this.budget - THEME_X_CONTRACT_COST > THEME_X_BUDGET_REMAINING_MIN_EXCLUSIVE) {
+        this.budget -= THEME_X_CONTRACT_COST;
+        this.themeXOncallQuarter = this.quarterNumber;
+        this.themeXOncallPurchaseCount += 1;
+        bought = true;
+      }
+    }
+    this.themeXDecisionLog.push({
+      kind: 'oncall',
+      quarter: this.quarterNumber,
+      sprintIndex: this.sprintIndexInQuarter,
+      decided,
+      bought,
+      budgetBefore,
+      budgetAfter: this.budget,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeXRngConsumed = true;
+  }
+
+  /**
+   * R&D テーマX: 当四半期の全スプリントで incidentRateMul に 0.65 を掛ける。
+   * 開始時の [0.3, 3] クランプは掛けず、カード発動後は既存の clampCardEffects が再合成する。
+   */
+  private applyThemeXQaIncidentRate(baseline: SprintBaselineInput): void {
+    const mulBefore = baseline.cardEffects.incidentRateMul;
+    const qaActive = this.themeXMenu === 'always-qa' && this.themeXQaQuarter === this.quarterNumber;
+    if (qaActive) {
+      baseline.cardEffects = {
+        ...baseline.cardEffects,
+        incidentRateMul: mulBefore * THEME_X_QA_INCIDENT_RATE_MUL,
+      };
+    }
+    if (this.themeXMenu !== 'neither') {
+      this.themeXSprintMulLog.push({
+        quarter: this.quarterNumber,
+        sprintIndex: this.sprintIndexInQuarter,
+        qaActive,
+        mulBefore,
+        mulAfter: baseline.cardEffects.incidentRateMul,
+      });
+    }
+  }
+
+  /** R&D 検証用。契約回数・排他状態・係数・RNG 消費を返す。 */
+  themeXInspect(): ThemeXInspect {
+    const lastMul = this.themeXSprintMulLog[this.themeXSprintMulLog.length - 1];
+    return {
+      menu: this.themeXMenu,
+      qaCount: this.themeXQaPurchaseCount,
+      oncallCount: this.themeXOncallPurchaseCount,
+      qaActive: this.themeXMenu === 'always-qa' && this.themeXQaQuarter === this.quarterNumber,
+      oncallActive:
+        this.themeXMenu === 'always-oncall' && this.themeXOncallQuarter === this.quarterNumber,
+      qaQuarter: this.themeXQaQuarter,
+      oncallQuarter: this.themeXOncallQuarter,
+      rngConsumed: this.themeXRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      incidentRateMul: this.sprint?.cardEffects.incidentRateMul ?? null,
+      sprintPassiveIncidentRateMul: this.sprint ? this.sprintPassiveEffects.incidentRateMul : null,
+      lastMulBefore: lastMul?.mulBefore ?? null,
+      lastMulAfter: lastMul?.mulAfter ?? null,
+      decisions: this.themeXDecisionLog.map((entry) => ({ ...entry })),
+      sprintMuls: this.themeXSprintMulLog.map((entry) => ({ ...entry })),
+    };
   }
 
   /**

@@ -19,6 +19,7 @@ import {
   SPRINT_TASK_KIND_WEIGHTS,
 } from '../../data/balance';
 import { CARD_DEFS, getCard } from '../../data/cards';
+import { RECRUIT_ARCHETYPES } from '../../data/members';
 import { getGoalAdjustment } from '../../data/goalAdjustments';
 import { getLever } from '../../data/levers';
 import { DEPARTMENT_DEFS } from '../../data/departments';
@@ -60,6 +61,7 @@ import {
   assignMember,
   canRecruit,
   createInitialRoster,
+  createMember,
   recoverStamina,
   membersReturnedFromLeave,
   planLeaveReturnNotices,
@@ -262,6 +264,65 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマY。既定 neither。本番経路では指定しない。 */
+  themeYMenu?: ThemeYMenu;
+}
+
+/** R&D テーマY: 四半期契約メニューの排他切替。 */
+export type ThemeYMenu = 'neither' | 'always-temp-reviewer' | 'always-external-qa';
+
+const THEME_Y_TEMP_ID = 'theme-t-temp';
+const THEME_Y_TEMP_COST = 10;
+const THEME_Y_TEMP_BUDGET_MIN_EXCLUSIVE = 25;
+const THEME_Y_QA_COST = 12;
+const THEME_Y_QA_BUDGET_REMAINING_MIN_EXCLUSIVE = 15;
+const THEME_Y_QA_INCIDENT_RATE_MUL = 0.65;
+
+function themeYStripTemp(roster: RosterState): RosterState {
+  return {
+    members: roster.members.filter((member) => member.id !== THEME_Y_TEMP_ID),
+    nextId: roster.nextId,
+  };
+}
+
+export interface ThemeYDecisionLogEntry {
+  kind: 'temp' | 'qa';
+  quarter: number;
+  sprintIndex: number;
+  decided: boolean;
+  bought: boolean;
+  budgetBefore: number;
+  budgetAfter: number;
+}
+
+export interface ThemeYSprintMulLogEntry {
+  quarter: number;
+  sprintIndex: number;
+  qaActive: boolean;
+  mulBefore: number;
+  mulAfter: number;
+}
+
+export interface ThemeYInspect {
+  menu: ThemeYMenu;
+  tempCount: number;
+  qaCount: number;
+  tempPresent: boolean;
+  qaActive: boolean;
+  qaQuarter: number | null;
+  rngConsumed: boolean;
+  rosterIds: string[];
+  teamRosterIds: string[];
+  rosterNextId: number;
+  budget: number;
+  quarterNumber: number;
+  sprintIndexInQuarter: number;
+  incidentRateMul: number | null;
+  sprintPassiveIncidentRateMul: number | null;
+  lastMulBefore: number | null;
+  lastMulAfter: number | null;
+  decisions: ThemeYDecisionLogEntry[];
+  sprintMuls: ThemeYSprintMulLogEntry[];
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +455,26 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマY: 四半期契約メニュー。既定 neither。 */
+  private themeYMenu: ThemeYMenu = 'neither';
+  /** R&D テーマY: 当四半期に臨時契約メンバーを雇ったか。 */
+  private themeYTempRentedThisQuarter = false;
+  /** R&D テーマY: ラン中の臨時契約回数。 */
+  private themeYTempCount = 0;
+  /** R&D テーマY: 臨時契約の加入・離脱が sprintRng を消費したか。 */
+  private themeYTempRngConsumed = false;
+  /** R&D テーマY: 臨時契約メンバーを置いたチーム。 */
+  private themeYTempHomeTeamId: string | null = null;
+  /** R&D テーマY: 外部 QA 支援が有効な四半期（null = なし）。 */
+  private themeYQaQuarter: number | null = null;
+  /** R&D テーマY: ラン中の外部 QA 購入回数。 */
+  private themeYQaPurchaseCount = 0;
+  /** R&D テーマY: 外部 QA 判定が sprintRng を消費したか。 */
+  private themeYQaRngConsumed = false;
+  /** R&D テーマY: 購入判定ログ（検証用）。 */
+  private themeYDecisionLog: ThemeYDecisionLogEntry[] = [];
+  /** R&D テーマY: スプリント開始時の incidentRateMul ログ（検証用）。 */
+  private themeYSprintMulLog: ThemeYSprintMulLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +560,14 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeYMenu = init.themeYMenu ?? 'neither';
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマY: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeYMenu(menu: ThemeYMenu): void {
+    this.themeYMenu = menu;
   }
 
   /**
@@ -489,6 +576,12 @@ export class RunEngine {
    */
   private setPhase(next: RunState['phase']): void {
     if (!canTransition(this.phase, next)) throw new RunPhaseError(this.phase, next);
+    if (
+      this.themeYMenu === 'always-temp-reviewer' &&
+      (next === 'lost' || next === 'won' || next === 'quarterReview')
+    ) {
+      this.themeYDismissTemp();
+    }
     this.phase = next;
   }
 
@@ -579,6 +672,15 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.themeYTempRentedThisQuarter = false;
+    this.themeYTempCount = 0;
+    this.themeYTempRngConsumed = false;
+    this.themeYTempHomeTeamId = null;
+    this.themeYQaQuarter = null;
+    this.themeYQaPurchaseCount = 0;
+    this.themeYQaRngConsumed = false;
+    this.themeYDecisionLog = [];
+    this.themeYSprintMulLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -610,6 +712,10 @@ export class RunEngine {
       org: this.org,
       homeEngineers: activeEngineerCount(this.roster),
     });
+    this.themeYTempRentedThisQuarter = false;
+    this.themeYTempCount = 0;
+    this.themeYTempRngConsumed = false;
+    this.themeYTempHomeTeamId = null;
     this.teamRosters = { [this.homeTeamId]: structuredClone(this.roster) };
     this.coarseIncidentCarry = 0;
     this.coarseSecurityTrustRaw = 0;
@@ -738,6 +844,11 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TY: exclusive menu switch. V then T, same insertion point as the adopted diffs.
+    if (this.themeYMenu !== 'neither') {
+      this.applyThemeYQaDecision();
+      this.themeYMaybeRentTemp();
+    }
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -745,6 +856,9 @@ export class RunEngine {
       modifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    if (this.themeYMenu !== 'neither') {
+      this.applyThemeYQaIncidentRate(baseline);
+    }
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
@@ -757,6 +871,7 @@ export class RunEngine {
     this.accumulatorMs = 0;
     this.sprint = initialized.sprint;
     // パッシブ（レリック等）のみを基準に保持し、手札を配布する（RI-30）。
+    // QA の ×0.65 は開始時 cardEffects に載せたあとコピーするため、カード発動後の再合成にも残る。
     this.sprintPassiveEffects = { ...this.sprint.cardEffects };
     const dealRng = createRng(`${this.seed}:deal:${this.currentSprintId}`);
     // RI-78: ショップで買ったカードは次スプリント手札へ優先配布する。
@@ -764,6 +879,202 @@ export class RunEngine {
     this.pendingShopHandIndices = [];
     this.sprint.cardPiles = dealHand(this.deck.length, dealRng, undefined, prefer);
     this.setPhase('sprint');
+  }
+
+  /**
+   * R&D テーマY: always-external-qa のとき、各四半期初回 beginSprint で 1 回だけ契約判定する。
+   * budget - 12 > 15 なら予算 12 を支払い、当四半期の外部 QA 支援を有効化する。
+   */
+  private applyThemeYQaDecision(): void {
+    if (this.themeYMenu !== 'always-external-qa') return;
+    const rngBefore = getRngState(this.sprintRng);
+    const budgetBefore = this.budget;
+    let decided = false;
+    let bought = false;
+    if (this.sprintIndexInQuarter === 1) {
+      decided = true;
+      if (this.budget - THEME_Y_QA_COST > THEME_Y_QA_BUDGET_REMAINING_MIN_EXCLUSIVE) {
+        this.budget -= THEME_Y_QA_COST;
+        this.themeYQaQuarter = this.quarterNumber;
+        this.themeYQaPurchaseCount += 1;
+        bought = true;
+      }
+    }
+    this.themeYDecisionLog.push({
+      kind: 'qa',
+      quarter: this.quarterNumber,
+      sprintIndex: this.sprintIndexInQuarter,
+      decided,
+      bought,
+      budgetBefore,
+      budgetAfter: this.budget,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeYQaRngConsumed = true;
+  }
+
+  /**
+   * R&D テーマY: 当四半期の全スプリントで incidentRateMul に 0.65 を掛ける。
+   * 開始時の [0.3, 3] クランプは掛けず、カード発動後は既存の clampCardEffects が再合成する。
+   */
+  private applyThemeYQaIncidentRate(baseline: SprintBaselineInput): void {
+    const mulBefore = baseline.cardEffects.incidentRateMul;
+    const qaActive =
+      this.themeYMenu === 'always-external-qa' && this.themeYQaQuarter === this.quarterNumber;
+    if (qaActive) {
+      baseline.cardEffects = {
+        ...baseline.cardEffects,
+        incidentRateMul: mulBefore * THEME_Y_QA_INCIDENT_RATE_MUL,
+      };
+    }
+    this.themeYSprintMulLog.push({
+      quarter: this.quarterNumber,
+      sprintIndex: this.sprintIndexInQuarter,
+      qaActive,
+      mulBefore,
+      mulAfter: baseline.cardEffects.incidentRateMul,
+    });
+  }
+
+  private themeYTempPresent(): boolean {
+    if (this.roster.members.some((member) => member.id === THEME_Y_TEMP_ID)) return true;
+    return Object.values(this.teamRosters).some((roster) =>
+      roster.members.some((member) => member.id === THEME_Y_TEMP_ID),
+    );
+  }
+
+  private themeYMaybeRentTemp(): void {
+    if (this.themeYMenu !== 'always-temp-reviewer') return;
+    const rngBefore = getRngState(this.sprintRng);
+    const budgetBefore = this.budget;
+    if (this.themeYTempRentedThisQuarter) {
+      this.themeYEnsureTemp();
+      this.themeYPinTemp();
+      this.themeYDecisionLog.push({
+        kind: 'temp',
+        quarter: this.quarterNumber,
+        sprintIndex: this.sprintIndexInQuarter,
+        decided: false,
+        bought: false,
+        budgetBefore,
+        budgetAfter: this.budget,
+      });
+      if (getRngState(this.sprintRng) !== rngBefore) this.themeYTempRngConsumed = true;
+      return;
+    }
+    if (!(this.budget > THEME_Y_TEMP_BUDGET_MIN_EXCLUSIVE)) {
+      this.themeYDecisionLog.push({
+        kind: 'temp',
+        quarter: this.quarterNumber,
+        sprintIndex: this.sprintIndexInQuarter,
+        decided: this.sprintIndexInQuarter === 1,
+        bought: false,
+        budgetBefore,
+        budgetAfter: this.budget,
+      });
+      return;
+    }
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    this.budget -= THEME_Y_TEMP_COST;
+    const member = createMember(arch, '臨時契約Doc', THEME_Y_TEMP_ID);
+    member.assignment = 'review';
+    member.aiAssigned = false;
+    this.roster = {
+      members: [...this.roster.members.filter((item) => item.id !== THEME_Y_TEMP_ID), member],
+      nextId: this.roster.nextId,
+    };
+    this.themeYTempRentedThisQuarter = true;
+    this.themeYTempCount += 1;
+    this.themeYTempHomeTeamId = this.activeTeamId;
+    this.syncActiveTeamFromOrg();
+    this.themeYDecisionLog.push({
+      kind: 'temp',
+      quarter: this.quarterNumber,
+      sprintIndex: this.sprintIndexInQuarter,
+      decided: true,
+      bought: true,
+      budgetBefore,
+      budgetAfter: this.budget,
+    });
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeYTempRngConsumed = true;
+  }
+
+  private themeYEnsureTemp(): void {
+    if (this.roster.members.some((member) => member.id === THEME_Y_TEMP_ID)) return;
+    if (this.themeYTempHomeTeamId && this.activeTeamId !== this.themeYTempHomeTeamId) return;
+    const cached = this.themeYTempHomeTeamId
+      ? this.teamRosters[this.themeYTempHomeTeamId]
+      : undefined;
+    const fromCache = cached?.members.find((member) => member.id === THEME_Y_TEMP_ID);
+    if (fromCache) {
+      this.roster = {
+        members: [...this.roster.members, { ...fromCache }],
+        nextId: this.roster.nextId,
+      };
+      this.syncActiveTeamFromOrg();
+      return;
+    }
+    const arch = RECRUIT_ARCHETYPES.find((item) => item.id === 'recruit-doc');
+    if (!arch) return;
+    const member = createMember(arch, '臨時契約Doc', THEME_Y_TEMP_ID);
+    member.assignment = 'review';
+    member.aiAssigned = false;
+    this.roster = { members: [...this.roster.members, member], nextId: this.roster.nextId };
+    this.syncActiveTeamFromOrg();
+  }
+
+  private themeYPinTemp(): void {
+    const member = this.roster.members.find((item) => item.id === THEME_Y_TEMP_ID);
+    if (!member || member.onLeave || member.assignment === 'review') return;
+    const otherCoder = this.roster.members.some(
+      (item) => item.id !== THEME_Y_TEMP_ID && !item.onLeave && item.assignment === 'coding',
+    );
+    if (!otherCoder) return;
+    this.roster = assignMember(this.roster, THEME_Y_TEMP_ID, 'review');
+    this.syncActiveTeamFromOrg();
+  }
+
+  private themeYDismissTemp(): void {
+    if (this.themeYMenu !== 'always-temp-reviewer' && !this.themeYTempPresent()) return;
+    const rngBefore = getRngState(this.sprintRng);
+    this.roster = themeYStripTemp(this.roster);
+    for (const [teamId, roster] of Object.entries(this.teamRosters)) {
+      this.teamRosters[teamId] = themeYStripTemp(roster);
+    }
+    this.themeYTempRentedThisQuarter = false;
+    this.themeYTempHomeTeamId = null;
+    this.syncActiveTeamFromOrg();
+    if (getRngState(this.sprintRng) !== rngBefore) this.themeYTempRngConsumed = true;
+  }
+
+  /** R&D 検証用。契約回数・排他状態・係数・RNG 消費・ロスターを返す。 */
+  themeYInspect(): ThemeYInspect {
+    const teamRosterIds = Object.values(this.teamRosters).flatMap((roster) =>
+      roster.members.map((member) => member.id),
+    );
+    const lastMul = this.themeYSprintMulLog[this.themeYSprintMulLog.length - 1];
+    return {
+      menu: this.themeYMenu,
+      tempCount: this.themeYTempCount,
+      qaCount: this.themeYQaPurchaseCount,
+      tempPresent: this.themeYTempPresent(),
+      qaActive:
+        this.themeYMenu === 'always-external-qa' && this.themeYQaQuarter === this.quarterNumber,
+      qaQuarter: this.themeYQaQuarter,
+      rngConsumed: this.themeYTempRngConsumed || this.themeYQaRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      teamRosterIds,
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      incidentRateMul: this.sprint?.cardEffects.incidentRateMul ?? null,
+      sprintPassiveIncidentRateMul: this.sprint ? this.sprintPassiveEffects.incidentRateMul : null,
+      lastMulBefore: lastMul?.mulBefore ?? null,
+      lastMulAfter: lastMul?.mulAfter ?? null,
+      decisions: this.themeYDecisionLog.map((entry) => ({ ...entry })),
+      sprintMuls: this.themeYSprintMulLog.map((entry) => ({ ...entry })),
+    };
   }
 
   /**
@@ -930,6 +1241,8 @@ export class RunEngine {
           orgScale: orgScaleForTrend,
         }),
       ];
+      // TT: quarter's last sprint finished; contractor leaves here.
+      if (this.themeYMenu === 'always-temp-reviewer') this.themeYDismissTemp();
       // 集計はここで確定する。結果画面の確認では再計算せず、四半期レビューへ一度だけ進む。
       this.setPhase('result');
       return;
@@ -1190,6 +1503,8 @@ export class RunEngine {
 
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    if (this.themeYMenu === 'always-temp-reviewer') this.themeYDismissTemp();
+    if (this.themeYMenu !== 'neither') this.themeYQaQuarter = null;
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

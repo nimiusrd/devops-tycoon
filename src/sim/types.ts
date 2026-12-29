@@ -504,6 +504,11 @@ export interface SprintState {
    * 介入マーカーは `interventionEvents` から抽出する。
    */
   timeline: TimelineSample[];
+  /**
+   * R&D テーマAI: Incident 自動鎮火のシニア HP 倍率。未設定は 1。
+   * snapshot() には載せない。本番経路では指定しない。
+   */
+  themeAIIncidentHpMul?: number;
 }
 
 /** スプリント時系列の 1 サンプル（RI-53）。 */

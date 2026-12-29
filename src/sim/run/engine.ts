@@ -55,6 +55,8 @@ import {
   activeReviewerCount,
   activeEngineerCount,
   aiAssignedCount,
+  effectiveImpl,
+  effectiveReview,
   foldFormationEffects,
   applySprintGrowth,
   assignMember,
@@ -78,6 +80,7 @@ import type {
 } from '../member/types';
 import { evaluateBoss, evaluateLose, evaluateWinType } from '../outcome';
 import { createRng, createRngFromState, getRngState } from '../rng';
+import type { ThemeAIInspect, ThemeAIMode, ThemeAISprintLogEntry } from '../../rd/themeAI/runtime';
 import { planRecruitment, recruitPhaseKey } from './recruitment';
 import { DEFAULT_SEED } from '../seed';
 import {
@@ -262,6 +265,10 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマAI。既定 neither。本番経路では指定しない。 */
+  themeAIMode?: ThemeAIMode;
+  /** R&D テーマAI 監査用。読み取り専用。挙動は変えない。 */
+  themeAIAudit?: (event: ThemeAISprintLogEntry) => void;
 }
 
 function emptyTotals(): RunTotals {
@@ -310,6 +317,13 @@ function cloneCardInstance(card: CardInstance): CardInstance {
       ? { baselineAppliedByTeam: { ...card.baselineAppliedByTeam } }
       : {}),
   };
+}
+
+/** R&D テーマAI の実験キーを snapshot / persist から除く。 */
+function cloneSprintForSnapshot(sprint: SprintState): SprintState {
+  const cloned = structuredClone(sprint);
+  delete cloned.themeAIIncidentHpMul;
+  return cloned;
 }
 
 function addSprintTotals(
@@ -394,6 +408,24 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマAI: 排他メニュー。既定 neither。 */
+  private themeAIMode: ThemeAIMode = 'neither';
+  /** R&D テーマAI: 監査コールバック。snapshot には載せない。 */
+  private themeAIAudit: ((event: ThemeAISprintLogEntry) => void) | null = null;
+  /** TAI experiment: quarter number in which junior on-call is active (null = none). */
+  private taiJuniorQuarter: number | null = null;
+  /** TU experiment: quarter number in which paid on-call outsource is active (null = none). */
+  private tuOncallQuarter: number | null = null;
+  /** R&D テーマAI: 当スプリントの Incident 自動鎮火 HP 倍率。 */
+  private themeAIIncidentHpMul = 1;
+  /** R&D テーマAI: ジュニア当番が成立したスプリント数。 */
+  private themeAIDutySprintCount = 0;
+  /** R&D テーマAI: 有料オンコールを契約した四半期数。 */
+  private themeAIOncallPurchaseCount = 0;
+  /** R&D テーマAI: 実験フックが sprintRng を消費したか。 */
+  private themeAIRngConsumed = false;
+  /** R&D テーマAI: スプリント開始時の検証ログ。snapshot には載せない。 */
+  private themeAISprintLog: ThemeAISprintLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +511,20 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeAIMode = init.themeAIMode ?? 'neither';
+    this.themeAIAudit = init.themeAIAudit ?? null;
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマAI: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeAIMode(mode: ThemeAIMode): void {
+    this.themeAIMode = mode;
+  }
+
+  /** R&D テーマAI: 監査コールバック。読み取り専用で挙動は変えない。 */
+  setThemeAIAudit(audit: ((event: ThemeAISprintLogEntry) => void) | null): void {
+    this.themeAIAudit = audit;
   }
 
   /**
@@ -579,6 +623,13 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.taiJuniorQuarter = null;
+    this.tuOncallQuarter = null;
+    this.themeAIIncidentHpMul = 1;
+    this.themeAIDutySprintCount = 0;
+    this.themeAIOncallPurchaseCount = 0;
+    this.themeAIRngConsumed = false;
+    this.themeAISprintLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,6 +789,8 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TAI: exclusive quarterly choice (A: always-junior-oncall vs B: always-oncall [Theme U] vs C: neither)
+    const taiDecision = this.applyThemeAIQuarterDecision();
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
@@ -745,6 +798,7 @@ export class RunEngine {
       modifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    this.applyThemeAISprintEffects(baseline, taiDecision);
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
@@ -756,6 +810,9 @@ export class RunEngine {
     this.sprintTick = 0;
     this.accumulatorMs = 0;
     this.sprint = initialized.sprint;
+    if (this.themeAIIncidentHpMul !== 1) {
+      this.sprint.themeAIIncidentHpMul = this.themeAIIncidentHpMul;
+    }
     // パッシブ（レリック等）のみを基準に保持し、手札を配布する（RI-30）。
     this.sprintPassiveEffects = { ...this.sprint.cardEffects };
     const dealRng = createRng(`${this.seed}:deal:${this.currentSprintId}`);
@@ -1188,8 +1245,235 @@ export class RunEngine {
     });
   }
 
+  /**
+   * R&D テーマAI: `applyImmediateLose()` の後・`buildSprintBaselineInput()` の前に判定する。
+   * A と B は排他。neither では状態を変えず、監査ログ用の値だけ返す。
+   */
+  private applyThemeAIQuarterDecision(): {
+    taiJuniorActive: boolean;
+    tuOncallActive: boolean;
+    taiDecided: boolean;
+    tuBought: boolean;
+    budgetBefore: number;
+    rngBefore: number;
+    rosterIdsBefore: string[];
+    rosterNextIdBefore: number;
+    taiJuniorQuarterBefore: number | null;
+    tuOncallQuarterBefore: number | null;
+  } {
+    const budgetBefore = this.budget;
+    const rngBefore = getRngState(this.sprintRng);
+    const rosterIdsBefore = this.roster.members.map((member) => member.id);
+    const rosterNextIdBefore = this.roster.nextId;
+    const taiJuniorQuarterBefore = this.taiJuniorQuarter;
+    const tuOncallQuarterBefore = this.tuOncallQuarter;
+    let taiDecided = false;
+    let tuBought = false;
+    if (this.themeAIMode === 'always-junior-oncall' && this.sprintIndexInQuarter === 1) {
+      taiDecided = true;
+      this.taiJuniorQuarter = this.quarterNumber;
+    } else if (this.themeAIMode === 'always-oncall' && this.sprintIndexInQuarter === 1) {
+      taiDecided = true;
+      if (this.budget - 12 > 15) {
+        this.budget -= 12;
+        this.tuOncallQuarter = this.quarterNumber;
+        this.themeAIOncallPurchaseCount += 1;
+        tuBought = true;
+      }
+    }
+    const taiJuniorActive =
+      this.themeAIMode === 'always-junior-oncall' && this.taiJuniorQuarter === this.quarterNumber;
+    const tuOncallActive =
+      this.themeAIMode === 'always-oncall' && this.tuOncallQuarter === this.quarterNumber;
+    return {
+      taiJuniorActive,
+      tuOncallActive,
+      taiDecided,
+      tuBought,
+      budgetBefore,
+      rngBefore,
+      rosterIdsBefore,
+      rosterNextIdBefore,
+      taiJuniorQuarterBefore,
+      tuOncallQuarterBefore,
+    };
+  }
+
+  /**
+   * R&D テーマAI: `buildSprintBaselineInput()` の直後に当番効果と HP 倍率を適用する。
+   * ロスター・assignment・aiAssigned・RNG は変更しない。
+   */
+  private applyThemeAISprintEffects(
+    baseline: {
+      cardEffects: { codingSpeedMul: number; reviewEfficiencyMul: number };
+      config: { codingSlots: number };
+    },
+    decision: ReturnType<RunEngine['applyThemeAIQuarterDecision']>,
+  ): void {
+    let dutyId: string | null = null;
+    let dutyRank: string | null = null;
+    let dutyLane: string | null = null;
+    const codingSpeedBefore = baseline.cardEffects.codingSpeedMul;
+    let codingSpeedAfter = baseline.cardEffects.codingSpeedMul;
+    const codingSlotsBefore = baseline.config.codingSlots;
+    let codingSlotsAfter = baseline.config.codingSlots;
+    const reviewEfficiencyBefore = baseline.cardEffects.reviewEfficiencyMul;
+    let reviewEfficiencyAfter = baseline.cardEffects.reviewEfficiencyMul;
+    let incidentHpMul = 1;
+    const rosterMembers = this.roster.members.map((member, index) => ({
+      id: member.id,
+      rank: member.rank,
+      implementation: member.stats.implementation,
+      review: member.stats.review,
+      aiMastery: member.stats.aiMastery,
+      assignment: member.assignment,
+      onLeave: member.onLeave,
+      aiAssigned: member.aiAssigned,
+      traits: [...member.traits],
+      index,
+    }));
+    const formBefore = foldFormationEffects(this.roster);
+    if (decision.tuOncallActive) {
+      incidentHpMul = 0;
+    } else if (decision.taiJuniorActive) {
+      const rankOrd: Record<string, number> = { junior: 0, middle: 1, senior: 2 };
+      const cands = this.roster.members
+        .map((m, i) => ({ m, i }))
+        .filter(({ m }) => !m.onLeave && m.assignment !== 'bench' && m.rank !== 'senior');
+      if (cands.length > 0) {
+        cands.sort(
+          (a, b) =>
+            rankOrd[a.m.rank] - rankOrd[b.m.rank] ||
+            a.m.stats.implementation - b.m.stats.implementation ||
+            a.i - b.i,
+        );
+        const duty = cands[0].m;
+        dutyId = duty.id;
+        dutyRank = duty.rank;
+        dutyLane = duty.assignment;
+        incidentHpMul = 0.5;
+        this.themeAIDutySprintCount += 1;
+        const form = foldFormationEffects(this.roster);
+        if (duty.assignment === 'coding') {
+          const coders = this.roster.members.filter((m) => !m.onLeave && m.assignment === 'coding');
+          const codingPower = coders.reduce((s, m) => s + effectiveImpl(m), 0);
+          const reducedPower = Math.max(0, codingPower - effectiveImpl(duty));
+          const baseFormSpeed = form.effects.codingSpeedMul ?? 1;
+          const reducedFormSpeed = clamp(
+            MEMBER_BALANCE.codingSpeedBase.value +
+              reducedPower / MEMBER_BALANCE.codingPowerDivisor.value,
+            MEMBER_BALANCE.codingSpeedMinimum.value,
+            MEMBER_BALANCE.codingSpeedMaximum.value,
+          );
+          const ratio = baseFormSpeed > 0 ? reducedFormSpeed / baseFormSpeed : 1;
+          baseline.cardEffects.codingSpeedMul *= ratio;
+          codingSpeedAfter = baseline.cardEffects.codingSpeedMul;
+          if (baseline.config.codingSlots > 0) {
+            baseline.config.codingSlots = Math.max(1, baseline.config.codingSlots - 1);
+          }
+          codingSlotsAfter = baseline.config.codingSlots;
+        } else if (duty.assignment === 'review') {
+          const reviewers = this.roster.members.filter(
+            (m) => !m.onLeave && m.assignment === 'review',
+          );
+          const reviewPower = reviewers.reduce((s, m) => s + effectiveReview(m), 0);
+          const reducedPower = Math.max(0, reviewPower - effectiveReview(duty));
+          const baseFormRev = form.effects.reviewEfficiencyMul ?? 1;
+          const reducedFormRev = clamp(
+            MEMBER_BALANCE.reviewEfficiencyBase.value +
+              reducedPower / MEMBER_BALANCE.reviewPowerDivisor.value,
+            MEMBER_BALANCE.reviewEfficiencyMinimum.value,
+            MEMBER_BALANCE.reviewEfficiencyMaximum.value,
+          );
+          const ratio = baseFormRev > 0 ? reducedFormRev / baseFormRev : 1;
+          baseline.cardEffects.reviewEfficiencyMul *= ratio;
+          reviewEfficiencyAfter = baseline.cardEffects.reviewEfficiencyMul;
+        }
+      }
+    }
+    this.themeAIIncidentHpMul = incidentHpMul;
+    const rngAfter = getRngState(this.sprintRng);
+    if (rngAfter !== decision.rngBefore) this.themeAIRngConsumed = true;
+    const formAfter = foldFormationEffects(this.roster);
+    const event: ThemeAISprintLogEntry = {
+      sprintId: this.currentSprintId,
+      quarter: this.quarterNumber,
+      index: this.sprintIndexInQuarter,
+      kind: this.currentSprintKind,
+      strat: this.themeAIMode,
+      decided: decision.taiDecided,
+      taiJuniorActive: decision.taiJuniorActive,
+      tuOncallActive: decision.tuOncallActive,
+      tuBought: decision.tuBought,
+      dutyId,
+      dutyRank,
+      dutyLane,
+      incidentHpMul,
+      codingSpeedBefore,
+      codingSpeedAfter,
+      codingSlotsBefore,
+      codingSlotsAfter,
+      reviewEfficiencyBefore,
+      reviewEfficiencyAfter,
+      budgetBefore: decision.budgetBefore,
+      budgetAfter: this.budget,
+      seniorHp: Math.round(this.org.seniorHp * 10) / 10,
+      rosterMembers,
+      rosterIdsBefore: decision.rosterIdsBefore,
+      rosterIdsAfter: this.roster.members.map((member) => member.id),
+      rosterNextIdBefore: decision.rosterNextIdBefore,
+      rosterNextIdAfter: this.roster.nextId,
+      aiAssignedBefore: rosterMembers.map((member) => member.aiAssigned),
+      aiAssignedAfter: this.roster.members.map((member) => member.aiAssigned),
+      assignmentBefore: rosterMembers.map((member) => member.assignment),
+      assignmentAfter: this.roster.members.map((member) => member.assignment),
+      aiAdoptionShareBefore: formBefore.aiAdoptionShare,
+      aiAdoptionShareAfter: formAfter.aiAdoptionShare,
+      rngBefore: decision.rngBefore,
+      rngAfter,
+      taiJuniorQuarterBefore: decision.taiJuniorQuarterBefore,
+      taiJuniorQuarterAfter: this.taiJuniorQuarter,
+      tuOncallQuarterBefore: decision.tuOncallQuarterBefore,
+      tuOncallQuarterAfter: this.tuOncallQuarter,
+    };
+    this.themeAISprintLog.push(event);
+    this.themeAIAudit?.(event);
+  }
+
+  /** R&D 検証用。モード・発動回数・開始ログを返す。snapshot には含めない。 */
+  themeAIInspect(): ThemeAIInspect {
+    return {
+      mode: this.themeAIMode,
+      dutySprintCount: this.themeAIDutySprintCount,
+      oncallPurchaseCount: this.themeAIOncallPurchaseCount,
+      taiJuniorQuarter: this.taiJuniorQuarter,
+      tuOncallQuarter: this.tuOncallQuarter,
+      incidentHpMul: this.themeAIIncidentHpMul,
+      rngConsumed: this.themeAIRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      seniorHp: this.org.seniorHp,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      sprintLog: this.themeAISprintLog.map((entry) => ({
+        ...entry,
+        rosterMembers: entry.rosterMembers.map((member) => ({ ...member })),
+        rosterIdsBefore: [...entry.rosterIdsBefore],
+        rosterIdsAfter: [...entry.rosterIdsAfter],
+        aiAssignedBefore: [...entry.aiAssignedBefore],
+        aiAssignedAfter: [...entry.aiAssignedAfter],
+        assignmentBefore: [...entry.assignmentBefore],
+        assignmentAfter: [...entry.assignmentAfter],
+      })),
+    };
+  }
+
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.taiJuniorQuarter = null;
+    this.tuOncallQuarter = null;
+    this.themeAIIncidentHpMul = 1;
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);
@@ -2424,7 +2708,7 @@ export class RunEngine {
     if (this.status !== 'playing') return null;
     return {
       persist: this.buildPersistFrame() as CounterfactualFrame['persist'],
-      sprint: this.sprint ? structuredClone(this.sprint) : null,
+      sprint: this.sprint ? cloneSprintForSnapshot(this.sprint) : null,
       sprintTick: this.sprintTick,
       accumulatorMs: this.accumulatorMs,
       sprintRngState: getRngState(this.sprintRng),
@@ -2969,7 +3253,7 @@ export class RunEngine {
       leaveReturns: this.leaveReturnsFor(this.activeTeamId),
       budget: this.budget,
       currentSprintId: this.currentSprintId,
-      sprint: this.sprint ? structuredClone(this.sprint) : null,
+      sprint: this.sprint ? cloneSprintForSnapshot(this.sprint) : null,
       sprintTick: this.sprint ? this.sprintTick : 0,
       lastResult: this.lastResult ? structuredClone(this.lastResult) : null,
       draft: this.draft ? [...this.draft] : null,

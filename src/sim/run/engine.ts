@@ -78,6 +78,12 @@ import type {
 } from '../member/types';
 import { evaluateBoss, evaluateLose, evaluateWinType } from '../outcome';
 import { createRng, createRngFromState, getRngState } from '../rng';
+import type { ThemeALInspect, ThemeALMode, ThemeALSprintLogEntry } from '../../rd/themeAL/runtime';
+import {
+  THEME_AL_AI_ADOPTION_SHARE,
+  THEME_AL_INCIDENT_RATE_MUL,
+  THEME_AL_PACEDOWN_TASK_COUNT_MUL,
+} from '../../rd/themeAL/runtime';
 import { planRecruitment, recruitPhaseKey } from './recruitment';
 import { DEFAULT_SEED } from '../seed';
 import {
@@ -262,6 +268,10 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマAL。既定 neither。本番経路では指定しない。 */
+  themeALMode?: ThemeALMode;
+  /** R&D テーマAL 監査用。読み取り専用。挙動は変えない。 */
+  themeALAudit?: (event: ThemeALSprintLogEntry) => void;
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +404,22 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマAL: 排他メニュー。既定 neither。 */
+  private themeALMode: ThemeALMode = 'neither';
+  /** R&D テーマAL: 監査コールバック。snapshot には載せない。 */
+  private themeALAudit: ((event: ThemeALSprintLogEntry) => void) | null = null;
+  /** TAL experiment: quarter number in which pacedown mode (Theme Z, B) is active (null = none). */
+  private talPacedownQuarter: number | null = null;
+  /** TAL experiment: quarter number in which AI all-in (A) is active (null = none). */
+  private talAiQuarter: number | null = null;
+  /** R&D テーマAL: A が有効だったスプリント数。 */
+  private themeALAiAllInSprintCount = 0;
+  /** R&D テーマAL: B のペースダウンが効いたスプリント数。 */
+  private themeALPacedownSprintCount = 0;
+  /** R&D テーマAL: 実験フックが sprintRng を消費したか。 */
+  private themeALRngConsumed = false;
+  /** R&D テーマAL: スプリント開始時の検証ログ。snapshot には載せない。 */
+  private themeALSprintLog: ThemeALSprintLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +505,20 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeALMode = init.themeALMode ?? 'neither';
+    this.themeALAudit = init.themeALAudit ?? null;
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマAL: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeALMode(mode: ThemeALMode): void {
+    this.themeALMode = mode;
+  }
+
+  /** R&D テーマAL: 監査コールバック。読み取り専用で挙動は変えない。 */
+  setThemeALAudit(audit: ((event: ThemeALSprintLogEntry) => void) | null): void {
+    this.themeALAudit = audit;
   }
 
   /**
@@ -579,6 +617,12 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.talPacedownQuarter = null;
+    this.talAiQuarter = null;
+    this.themeALAiAllInSprintCount = 0;
+    this.themeALPacedownSprintCount = 0;
+    this.themeALRngConsumed = false;
+    this.themeALSprintLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,13 +782,16 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TAL: exclusive quarterly AI all-in (A) vs always-pacedown (B, Theme Z) vs neither (C)
+    const talDecision = this.applyThemeALQuarterDecision(modifiers);
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
       kind,
-      modifiers,
+      modifiers: talDecision.modifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    this.applyThemeALSprintEffects(baseline, talDecision);
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
@@ -1188,8 +1235,147 @@ export class RunEngine {
     });
   }
 
+  /**
+   * R&D テーマAL: `applyImmediateLose()` の後・`buildSprintBaselineInput()` の前に判定する。
+   * A と B は排他。neither では modifiers を変えず、監査ログ用の値だけ返す。
+   */
+  private applyThemeALQuarterDecision(modifiers: SprintModifierDelta): {
+    modifiers: SprintModifierDelta;
+    decided: boolean;
+    talAActive: boolean;
+    talZActive: boolean;
+    modBefore: number;
+    budgetBefore: number;
+    rngBefore: number;
+    rosterBefore: string;
+  } {
+    const budgetBefore = this.budget;
+    const rngBefore = getRngState(this.sprintRng);
+    const rosterBefore = this.themeALRosterSig();
+    const modBefore = modifiers.taskCountMul ?? 1;
+    let decided = false;
+    let talAActive = false;
+    let talZActive = false;
+    let talModifiers = modifiers;
+    if (this.themeALMode === 'ai-all-in' || this.themeALMode === 'always-pacedown') {
+      if (this.sprintIndexInQuarter === 1) {
+        decided = true;
+        if (this.themeALMode === 'always-pacedown') this.talPacedownQuarter = this.quarterNumber;
+        else this.talAiQuarter = this.quarterNumber;
+      }
+      if (
+        this.themeALMode === 'always-pacedown' &&
+        this.talPacedownQuarter === this.quarterNumber
+      ) {
+        talZActive = true;
+        talModifiers = { ...modifiers, taskCountMul: modBefore * THEME_AL_PACEDOWN_TASK_COUNT_MUL };
+      } else if (this.themeALMode === 'ai-all-in' && this.talAiQuarter === this.quarterNumber) {
+        talAActive = true;
+      }
+    }
+    return {
+      modifiers: talModifiers,
+      decided,
+      talAActive,
+      talZActive,
+      modBefore,
+      budgetBefore,
+      rngBefore,
+      rosterBefore,
+    };
+  }
+
+  /**
+   * R&D テーマAL: baseline 組み立て直後・withTeamBoardPressure の直前に A の効果を載せる。
+   * ロスター・assignment・aiAssigned・RNG は変更しない。
+   */
+  private applyThemeALSprintEffects(
+    baseline: SprintBaselineInput,
+    decision: ReturnType<RunEngine['applyThemeALQuarterDecision']>,
+  ): void {
+    const shareBefore = baseline.aiAdoptionShare;
+    const incBefore = baseline.cardEffects.incidentRateMul;
+    const speedBefore = baseline.cardEffects.codingSpeedMul;
+    if (decision.talAActive) {
+      baseline.aiAdoptionShare = THEME_AL_AI_ADOPTION_SHARE;
+      baseline.cardEffects = {
+        ...baseline.cardEffects,
+        incidentRateMul: incBefore * THEME_AL_INCIDENT_RATE_MUL,
+      };
+      this.themeALAiAllInSprintCount += 1;
+    }
+    if (decision.talZActive) this.themeALPacedownSprintCount += 1;
+    const rngAfterBlock = getRngState(this.sprintRng);
+    if (rngAfterBlock !== decision.rngBefore) this.themeALRngConsumed = true;
+    const event: ThemeALSprintLogEntry = {
+      sprintId: this.currentSprintId,
+      quarter: this.quarterNumber,
+      index: this.sprintIndexInQuarter,
+      kind: this.currentSprintKind,
+      strat: this.themeALMode,
+      decided: decision.decided,
+      talAActive: decision.talAActive,
+      talZActive: decision.talZActive,
+      aiQuarter: this.talAiQuarter,
+      pacedownQuarter: this.talPacedownQuarter,
+      modBefore: decision.modBefore,
+      modAfter: decision.modifiers.taskCountMul ?? 1,
+      shareBefore,
+      shareAfter: baseline.aiAdoptionShare,
+      incidentBefore: incBefore,
+      incidentAfter: baseline.cardEffects.incidentRateMul,
+      codingSpeed: baseline.cardEffects.codingSpeedMul,
+      codingSpeedBefore: speedBefore,
+      taskCountBaseline: baseline.config.taskCount,
+      budgetBefore: decision.budgetBefore,
+      budgetAfterBlock: this.budget,
+      rngBefore: decision.rngBefore,
+      rngAfterBlock,
+      rosterBefore: decision.rosterBefore,
+      rosterAfterBlock: this.themeALRosterSig(),
+    };
+    this.themeALSprintLog.push(event);
+    this.themeALAudit?.(event);
+  }
+
+  private themeALRosterSig(): string {
+    return (
+      this.roster.members
+        .map((member) => member.id)
+        .sort()
+        .join(',') +
+      '|' +
+      Object.values(this.teamRosters ?? {})
+        .flatMap((roster) => roster.members.map((member) => member.id))
+        .sort()
+        .join(',') +
+      '|' +
+      this.roster.nextId
+    );
+  }
+
+  /** R&D 検証用。モード・発動回数・開始ログを返す。snapshot には含めない。 */
+  themeALInspect(): ThemeALInspect {
+    return {
+      mode: this.themeALMode,
+      aiAllInSprintCount: this.themeALAiAllInSprintCount,
+      pacedownSprintCount: this.themeALPacedownSprintCount,
+      talAiQuarter: this.talAiQuarter,
+      talPacedownQuarter: this.talPacedownQuarter,
+      rngConsumed: this.themeALRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      sprintLog: this.themeALSprintLog.map((entry) => ({ ...entry })),
+    };
+  }
+
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.talPacedownQuarter = null;
+    this.talAiQuarter = null;
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

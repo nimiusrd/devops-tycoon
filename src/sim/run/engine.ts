@@ -231,6 +231,7 @@ import {
   type RunReplayFrame,
 } from './persist';
 import { clamp } from '../clamp';
+import type { ThemeAFAuditEvent, ThemeAFInspect, ThemeAFMode } from '../../rd/themeAF/runtime';
 import {
   buildQuarterTrendSnapshot,
   cloneTrendHistory,
@@ -262,6 +263,10 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマAF。既定 neither。本番経路では指定しない。 */
+  themeAFMode?: ThemeAFMode;
+  /** R&D テーマAF 監査用。読み取り専用。挙動は変えない。 */
+  themeAFAudit?: (event: ThemeAFAuditEvent) => void;
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +399,22 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマAF: 排他メニュー。既定 neither。 */
+  private themeAFMode: ThemeAFMode = 'neither';
+  /** R&D テーマAF: 監査コールバック。snapshot には載せない。 */
+  private themeAFAudit: ((event: ThemeAFAuditEvent) => void) | null = null;
+  /** TAF experiment: current quarter for quarterly incidentRateMul tracking. */
+  private tafQuarter: number | null = null;
+  /** TAF experiment: quarterly incidentRateMul multiplier (clamped [0.3, 3.0]). */
+  private tafIncidentRateMul = 1;
+  /** R&D テーマAF: 実発動回数。 */
+  private themeAFTriggerCount = 0;
+  private themeAFFirefightCount = 0;
+  private themeAFAutoContainCount = 0;
+  /** R&D テーマAF: 実験フックが sprintRng を消費したか。 */
+  private themeAFRngConsumed = false;
+  /** R&D テーマAF: 検証ログ。snapshot には載せない。 */
+  private themeAFLog: ThemeAFAuditEvent[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +500,20 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeAFMode = init.themeAFMode ?? 'neither';
+    this.themeAFAudit = init.themeAFAudit ?? null;
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマAF: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeAFMode(mode: ThemeAFMode): void {
+    this.themeAFMode = mode;
+  }
+
+  /** R&D テーマAF: 監査コールバック。読み取り専用で挙動は変えない。 */
+  setThemeAFAudit(audit: ((event: ThemeAFAuditEvent) => void) | null): void {
+    this.themeAFAudit = audit;
   }
 
   /**
@@ -579,6 +612,13 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.tafQuarter = null;
+    this.tafIncidentRateMul = 1;
+    this.themeAFTriggerCount = 0;
+    this.themeAFFirefightCount = 0;
+    this.themeAFAutoContainCount = 0;
+    this.themeAFRngConsumed = false;
+    this.themeAFLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -758,6 +798,8 @@ export class RunEngine {
     this.sprint = initialized.sprint;
     // パッシブ（レリック等）のみを基準に保持し、手札を配布する（RI-30）。
     this.sprintPassiveEffects = { ...this.sprint.cardEffects };
+    // TAF: quarterly incidentRateMul initialization / carry-over (experiment only)
+    this.applyThemeAFSprintStart(kind);
     const dealRng = createRng(`${this.seed}:deal:${this.currentSprintId}`);
     // RI-78: ショップで買ったカードは次スプリント手札へ優先配布する。
     const prefer = this.pendingShopHandIndices;
@@ -808,7 +850,16 @@ export class RunEngine {
     if (this.phase !== 'sprint' || !this.sprint || this.sprint.complete) return;
     this.accumulatorMs += dtMs;
     while (this.accumulatorMs >= FIXED_STEP_MS && this.sprint && !this.sprint.complete) {
+      const prevFireLen = this.sprint.fireEvents.length;
       stepSprint(this.sprint, this.org, this.sprintRng, this.sprintTick);
+      if (this.sprint.fireEvents.length > prevFireLen) {
+        for (let i = prevFireLen; i < this.sprint.fireEvents.length; i += 1) {
+          const ev = this.sprint.fireEvents[i];
+          if (ev.kind === 'auto-contain' && ev.hpCost > 0) {
+            this.applyThemeAFIncidentChoice('auto-contain', ev.hpCost);
+          }
+        }
+      }
       this.sprintTick += 1;
       this.accumulatorMs -= FIXED_STEP_MS;
     }
@@ -824,7 +875,128 @@ export class RunEngine {
     if (this.phase !== 'sprint' || !this.sprint) return { ok: false, reason: 'complete' };
     const outcome = applyAction(id, this.sprint, this.org, this.sprintRng, this.sprintTick, target);
     if (outcome.ok && (id === 'overtime' || id === 'andon')) this.usedHeavyActions = true;
+    if (outcome.ok && id === 'firefight' && (outcome.effect?.hpCost ?? 0) > 0) {
+      this.applyThemeAFIncidentChoice('firefight', outcome.effect!.hpCost!);
+    }
     return outcome;
+  }
+
+  /** TAF experiment: exclusive incident containment choice (hotfix vs rootcause). */
+  private applyThemeAFSprintStart(kind: SprintKind): void {
+    if (!this.sprint) return;
+    if (this.sprintIndexInQuarter === 1 || this.tafQuarter !== this.quarterNumber) {
+      this.tafQuarter = this.quarterNumber;
+      this.tafIncidentRateMul = 1;
+    }
+    const effBefore = this.sprint.cardEffects.incidentRateMul;
+    if (
+      (this.themeAFMode === 'always-hotfix' || this.themeAFMode === 'always-rootcause') &&
+      this.tafIncidentRateMul !== 1
+    ) {
+      const nextEff = clamp(
+        this.sprint.cardEffects.incidentRateMul * this.tafIncidentRateMul,
+        0.3,
+        3.0,
+      );
+      this.sprint.cardEffects = { ...this.sprint.cardEffects, incidentRateMul: nextEff };
+      this.sprintPassiveEffects = { ...this.sprintPassiveEffects, incidentRateMul: nextEff };
+    }
+    this.emitThemeAF({
+      type: 'sprintStart',
+      sprintId: this.currentSprintId,
+      q: this.quarterNumber,
+      idx: this.sprintIndexInQuarter,
+      kind,
+      strat: this.themeAFMode,
+      tafMul: this.tafIncidentRateMul,
+      effBefore,
+      effAfter: this.sprint.cardEffects.incidentRateMul,
+    });
+  }
+
+  /** TAF experiment: exclusive incident containment choice (hotfix vs rootcause). */
+  private applyThemeAFIncidentChoice(
+    source: 'firefight' | 'auto-contain',
+    baseHpCost: number,
+  ): void {
+    if (!this.sprint || baseHpCost <= 0) return;
+    if (this.themeAFMode !== 'always-hotfix' && this.themeAFMode !== 'always-rootcause') return;
+    const rngBefore = getRngState(this.sprintRng);
+    const hpBefore = this.org.seniorHp;
+    const prevMul = this.tafIncidentRateMul;
+    let nextMul: number;
+    let hpDelta: number;
+    if (this.themeAFMode === 'always-hotfix') {
+      hpDelta = baseHpCost * 0.5;
+      this.org.seniorHp = clamp(this.org.seniorHp + hpDelta, 0, 100);
+      nextMul = clamp(prevMul * 1.12, 0.3, 3.0);
+    } else {
+      hpDelta = -2;
+      this.org.seniorHp = clamp(this.org.seniorHp - 2, 0, 100);
+      nextMul = clamp(prevMul * 0.88, 0.3, 3.0);
+    }
+    this.tafIncidentRateMul = nextMul;
+    const ratio = prevMul > 0 ? nextMul / prevMul : 1;
+    const effBefore = this.sprint.cardEffects.incidentRateMul;
+    this.sprintPassiveEffects = {
+      ...this.sprintPassiveEffects,
+      incidentRateMul: clamp(this.sprintPassiveEffects.incidentRateMul * ratio, 0.3, 3.0),
+    };
+    this.sprint.cardEffects = {
+      ...this.sprint.cardEffects,
+      incidentRateMul: clamp(this.sprint.cardEffects.incidentRateMul * ratio, 0.3, 3.0),
+    };
+    const rngAfter = getRngState(this.sprintRng);
+    if (rngAfter !== rngBefore) this.themeAFRngConsumed = true;
+    this.themeAFTriggerCount += 1;
+    if (source === 'firefight') this.themeAFFirefightCount += 1;
+    else this.themeAFAutoContainCount += 1;
+    this.emitThemeAF({
+      type: 'choice',
+      sprintId: this.currentSprintId,
+      q: this.quarterNumber,
+      idx: this.sprintIndexInQuarter,
+      tick: this.sprintTick,
+      source,
+      strat: this.themeAFMode,
+      baseHpCost,
+      hpDelta,
+      hpBefore,
+      hpAfter: this.org.seniorHp,
+      prevMul,
+      nextMul,
+      effBefore,
+      effAfter: this.sprint.cardEffects.incidentRateMul,
+      rngBefore,
+      rngAfter,
+    });
+  }
+
+  private emitThemeAF(event: ThemeAFAuditEvent): void {
+    this.themeAFLog.push(event);
+    this.themeAFAudit?.(event);
+  }
+
+  /** R&D 検証用。モード・倍率・発動回数・監査ログを返す。snapshot には含めない。 */
+  themeAFInspect(): ThemeAFInspect {
+    const teamRosterIds = Object.values(this.teamRosters).flatMap((roster) =>
+      roster.members.map((member) => member.id),
+    );
+    return {
+      mode: this.themeAFMode,
+      tafQuarter: this.tafQuarter,
+      tafIncidentRateMul: this.tafIncidentRateMul,
+      triggerCount: this.themeAFTriggerCount,
+      firefightActivations: this.themeAFFirefightCount,
+      autoContainActivations: this.themeAFAutoContainCount,
+      rngConsumed: this.themeAFRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      teamRosterIds,
+      rosterNextId: this.roster.nextId,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      log: this.themeAFLog.map((entry) => ({ ...entry })),
+    };
   }
 
   /** 手札を山札先頭と交換する（RI-186 / SPEC 第7.1）。 */
@@ -2036,8 +2208,15 @@ export class RunEngine {
     const scenarioRoutine = scenarioFx?.routineSpeedMul ?? 1;
     const shipMul =
       effects.codingSpeedMul * (1 + (scenarioRoutine - 1) * SPRINT_TASK_KIND_WEIGHTS.routine.value);
+    const tafCoarseMul =
+      this.themeAFMode === 'always-hotfix' || this.themeAFMode === 'always-rootcause'
+        ? this.tafIncidentRateMul
+        : 1;
     return {
-      incidentRateMul: effects.incidentRateMul,
+      incidentRateMul:
+        tafCoarseMul === 1
+          ? effects.incidentRateMul
+          : clamp(effects.incidentRateMul * tafCoarseMul, 0.3, 3.0),
       shipMul,
       reviewMul: effects.reviewEfficiencyMul,
       reviewCapacityMul: effects.reviewCapacityMul,

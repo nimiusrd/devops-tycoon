@@ -78,6 +78,17 @@ import type {
 } from '../member/types';
 import { evaluateBoss, evaluateLose, evaluateWinType } from '../outcome';
 import { createRng, createRngFromState, getRngState } from '../rng';
+import {
+  THEME_AH_LEAVE_BUDGET_MIN_EXCLUSIVE,
+  THEME_AH_LEAVE_COST,
+  THEME_AH_LEAVE_HP_CAP,
+  THEME_AH_LEAVE_HP_RECOVER,
+  THEME_AH_LEAVE_HP_THRESHOLD,
+  THEME_AH_PACEDOWN_TASK_COUNT_MUL,
+  type ThemeAHInspect,
+  type ThemeAHMode,
+  type ThemeAHSprintLogEntry,
+} from '../../rd/themeAH/runtime';
 import { planRecruitment, recruitPhaseKey } from './recruitment';
 import { DEFAULT_SEED } from '../seed';
 import {
@@ -193,6 +204,7 @@ import {
 import type { SprintBaselineInput } from './sprintBaseline';
 import {
   applyTrialAiDependencyPressure,
+  bossTaskFloor,
   buildSprintBaselineInput,
   computeInfraCost,
   recoverSeniorHpBetweenSprints,
@@ -262,6 +274,10 @@ export interface RunEngineInit {
   trials?: string[];
   allowedCards?: ReadonlySet<string>;
   allowedRelics?: ReadonlySet<string>;
+  /** R&D テーマAH。既定 neither。本番経路では指定しない。 */
+  themeAHMode?: ThemeAHMode;
+  /** R&D テーマAH 監査用。読み取り専用。挙動は変えない。 */
+  themeAHAudit?: (event: ThemeAHSprintLogEntry) => void;
 }
 
 function emptyTotals(): RunTotals {
@@ -394,6 +410,24 @@ export class RunEngine {
   private sprintsPerQuarter = SPRINTS_PER_QUARTER;
   /** 当四半期で進行中／直近に開始したスプリントの 1 起点インデックス（0=未開始）。 */
   private sprintIndexInQuarter = 0;
+  /** R&D テーマAH: 排他メニュー。既定 neither。 */
+  private themeAHMode: ThemeAHMode = 'neither';
+  /** R&D テーマAH: 監査コールバック。snapshot には載せない。 */
+  private themeAHAudit: ((event: ThemeAHSprintLogEntry) => void) | null = null;
+  /** TAH experiment: quarter number in which emergency recovery leave was used (null = none). */
+  private tahLeaveQuarter: number | null = null;
+  /** TAH experiment: quarter number in which pacedown mode (Theme Z) is active (null = none). */
+  private tahPacedownQuarter: number | null = null;
+  /** R&D テーマAH: 緊急休暇の発動回数。 */
+  private themeAHLeaveCount = 0;
+  /** R&D テーマAH: ペースダウンを有効化した四半期数。 */
+  private themeAHPacedownQuarterCount = 0;
+  /** R&D テーマAH: ペースダウンが有効だったスプリント数。 */
+  private themeAHPacedownActiveSprintCount = 0;
+  /** R&D テーマAH: 実験フックが sprintRng を消費したか。 */
+  private themeAHRngConsumed = false;
+  /** R&D テーマAH: スプリント開始時の検証ログ。snapshot には載せない。 */
+  private themeAHSprintLog: ThemeAHSprintLogEntry[] = [];
   /** 次スプリントの種別（ビートの選択／ボス強制で確定。一回消費）。 */
   private pendingSprintKind: SprintKind = 'normal';
   /** 進行中スプリントの種別（完了時の評価・進化ポイントまで保持）。 */
@@ -479,8 +513,20 @@ export class RunEngine {
     this.trials = init.trials ?? [];
     this.allowedCards = init.allowedCards ?? null;
     this.allowedRelics = init.allowedRelics ?? null;
+    this.themeAHMode = init.themeAHMode ?? 'neither';
+    this.themeAHAudit = init.themeAHAudit ?? null;
     this.initRun();
     this.resetPhase('title');
+  }
+
+  /** R&D テーマAH: 検証ランナーからの明示的なオプトイン。既定は neither。 */
+  setThemeAHMode(mode: ThemeAHMode): void {
+    this.themeAHMode = mode;
+  }
+
+  /** R&D テーマAH: 監査コールバック。読み取り専用で挙動は変えない。 */
+  setThemeAHAudit(audit: ((event: ThemeAHSprintLogEntry) => void) | null): void {
+    this.themeAHAudit = audit;
   }
 
   /**
@@ -579,6 +625,13 @@ export class RunEngine {
     this.goalCarryoverId = null;
     this.sprintsPerQuarter = SPRINTS_PER_QUARTER;
     this.sprintIndexInQuarter = 0;
+    this.tahLeaveQuarter = null;
+    this.tahPacedownQuarter = null;
+    this.themeAHLeaveCount = 0;
+    this.themeAHPacedownQuarterCount = 0;
+    this.themeAHPacedownActiveSprintCount = 0;
+    this.themeAHRngConsumed = false;
+    this.themeAHSprintLog = [];
     this.pendingSprintKind = 'normal';
     this.currentSprintKind = 'normal';
     this.pendingSprintModifiers = {};
@@ -738,19 +791,29 @@ export class RunEngine {
     this.budget = this.applyTrialAiDependencyPressure(this.org, this.budget, kind);
     // インフラコストで予算が尽きた場合はスプリントへ進まず継続不能にする。
     if (this.applyImmediateLose()) return;
+    // TAH: emergency recovery leave (A) vs quarterly pacedown Theme Z (B) (experiment only)
+    const tahModifiers = this.applyThemeAHMenu(modifiers);
     const baseline = this.buildSprintBaselineInput({
       roster: this.roster,
       org: this.org,
       kind,
-      modifiers,
+      modifiers: tahModifiers,
       seed: `${this.seed}:sprint:${this.currentSprintId}`,
     });
+    {
+      const themeAHLog = this.themeAHSprintLog[this.themeAHSprintLog.length - 1];
+      if (themeAHLog) themeAHLog.taskCountBaseline = baseline.config.taskCount;
+    }
     // 正本の行列・炎上を初期盤面へ投入し、入り込み後に俯瞰の問題が消えないようにする。
     const activeTeam = this.teams.find((t) => t.id === this.activeTeamId);
     this.sprintBaselineInput = withTeamBoardPressure(baseline, {
       reviewQueue: activeTeam?.reviewQueue ?? 0,
       incidents: activeTeam?.incidents ?? 0,
     });
+    {
+      const themeAHLog = this.themeAHSprintLog[this.themeAHSprintLog.length - 1];
+      if (themeAHLog) themeAHLog.taskCountFinal = this.sprintBaselineInput.config.taskCount;
+    }
     const initialized = createSprintFromBaselineInput(this.sprintBaselineInput, this.org);
     this.sprintRng = initialized.rng;
     this.sprintTick = 0;
@@ -1188,8 +1251,131 @@ export class RunEngine {
     });
   }
 
+  /**
+   * R&D テーマAH: `applyImmediateLose()` の後・`buildSprintBaselineInput()` の前に判定する。
+   * A と B は排他。neither では状態を変えず、監査ログだけ残す。
+   */
+  private applyThemeAHMenu(modifiers: SprintModifierDelta): SprintModifierDelta {
+    const hpBefore = this.org.seniorHp;
+    const budgetBefore = this.budget;
+    const modBefore = modifiers.taskCountMul ?? 1;
+    const leaveQuarterBefore = this.tahLeaveQuarter;
+    const pacedownQuarterBefore = this.tahPacedownQuarter;
+    const rosterIdsBefore = this.roster.members.map((member) => member.id);
+    const rosterNextIdBefore = this.roster.nextId;
+    const rngBefore = getRngState(this.sprintRng);
+    let leaveFired = false;
+    let hpRecovered = 0;
+    let hpWasted = 0;
+    let costPaid = 0;
+    let pacedownDecided = false;
+    let pacedownActive = false;
+    let tahModifiers = modifiers;
+
+    if (this.themeAHMode === 'always-emergency-leave') {
+      if (
+        this.tahLeaveQuarter !== this.quarterNumber &&
+        hpBefore < THEME_AH_LEAVE_HP_THRESHOLD &&
+        budgetBefore > THEME_AH_LEAVE_BUDGET_MIN_EXCLUSIVE
+      ) {
+        this.budget -= THEME_AH_LEAVE_COST;
+        const hpAfter = Math.min(THEME_AH_LEAVE_HP_CAP, hpBefore + THEME_AH_LEAVE_HP_RECOVER);
+        this.org.seniorHp = hpAfter;
+        this.syncActiveTeamFromOrg();
+        this.tahLeaveQuarter = this.quarterNumber;
+        leaveFired = true;
+        hpRecovered = hpAfter - hpBefore;
+        hpWasted = THEME_AH_LEAVE_HP_RECOVER - hpRecovered;
+        costPaid = THEME_AH_LEAVE_COST;
+        this.themeAHLeaveCount += 1;
+      }
+    } else if (this.themeAHMode === 'always-pacedown') {
+      if (this.sprintIndexInQuarter === 1) {
+        pacedownDecided = true;
+        this.tahPacedownQuarter = this.quarterNumber;
+        this.themeAHPacedownQuarterCount += 1;
+      }
+      pacedownActive = this.tahPacedownQuarter === this.quarterNumber;
+      if (pacedownActive) {
+        tahModifiers = {
+          ...modifiers,
+          taskCountMul: modBefore * THEME_AH_PACEDOWN_TASK_COUNT_MUL,
+        };
+        this.themeAHPacedownActiveSprintCount += 1;
+      }
+    }
+
+    const rngAfter = getRngState(this.sprintRng);
+    if (rngAfter !== rngBefore) this.themeAHRngConsumed = true;
+    const event: ThemeAHSprintLogEntry = {
+      sprintId: this.currentSprintId,
+      quarter: this.quarterNumber,
+      index: this.sprintIndexInQuarter,
+      kind: this.currentSprintKind,
+      strat: this.themeAHMode,
+      hpBefore,
+      hpAfter: this.org.seniorHp,
+      budgetBefore,
+      budgetAfter: this.budget,
+      leaveFired,
+      hpRecovered,
+      hpWasted,
+      costPaid,
+      leaveQuarterBefore,
+      leaveQuarterAfter: this.tahLeaveQuarter,
+      pacedownDecided,
+      pacedownActive,
+      pacedownQuarterBefore,
+      pacedownQuarterAfter: this.tahPacedownQuarter,
+      modBefore,
+      modAfter: tahModifiers.taskCountMul ?? 1,
+      rosterIdsBefore,
+      rosterIdsAfter: this.roster.members.map((member) => member.id),
+      rosterNextIdBefore,
+      rosterNextIdAfter: this.roster.nextId,
+      rngBefore,
+      rngAfter,
+      taskCountBaseline: null,
+      taskCountFinal: null,
+      bossTaskFloor: bossTaskFloor(this.difficulty),
+    };
+    this.themeAHSprintLog.push(event);
+    this.themeAHAudit?.(event);
+    return tahModifiers;
+  }
+
+  /** R&D 検証用。モード・発動回数・開始ログを返す。snapshot には含めない。 */
+  themeAHInspect(): ThemeAHInspect {
+    const teamRosterIds = Object.values(this.teamRosters).flatMap((roster) =>
+      roster.members.map((member) => member.id),
+    );
+    return {
+      mode: this.themeAHMode,
+      leaveCount: this.themeAHLeaveCount,
+      pacedownQuarterCount: this.themeAHPacedownQuarterCount,
+      pacedownActiveSprintCount: this.themeAHPacedownActiveSprintCount,
+      leaveQuarter: this.tahLeaveQuarter,
+      pacedownQuarter: this.tahPacedownQuarter,
+      rngConsumed: this.themeAHRngConsumed,
+      rosterIds: this.roster.members.map((member) => member.id),
+      teamRosterIds,
+      rosterNextId: this.roster.nextId,
+      budget: this.budget,
+      seniorHp: this.org.seniorHp,
+      quarterNumber: this.quarterNumber,
+      sprintIndexInQuarter: this.sprintIndexInQuarter,
+      sprintLog: this.themeAHSprintLog.map((entry) => ({
+        ...entry,
+        rosterIdsBefore: [...entry.rosterIdsBefore],
+        rosterIdsAfter: [...entry.rosterIdsAfter],
+      })),
+    };
+  }
+
   /** 次四半期を開始する（トラックを初期化・組織状態は引き継ぎ。phase=setup）。 */
   private startNextQuarter(): void {
+    this.tahLeaveQuarter = null;
+    this.tahPacedownQuarter = null;
     this.quarterNumber += 1;
     this.bossId = this.pickBoss(this.quarterNumber);
     const boss = getBoss(this.bossId);

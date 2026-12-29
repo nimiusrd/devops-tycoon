@@ -7,6 +7,7 @@ import {
   resetThemeBgStorage,
   summarizeThemeBgPlan,
   TBG_STORAGE_KEY,
+  THEME_BG_QUESTIONS,
   ThemeBgLogger,
   themeBgPlansEqual,
   themeBgPolicies,
@@ -149,5 +150,42 @@ describe('テーマBG 会社づくりプレイテスト', () => {
     });
     expect(window.__tbgExport?.()).toContain(second.sessionId);
     expect(sessionStorage.getItem(TBG_STORAGE_KEY)).toContain(second.sessionId);
+  });
+
+  it('理解設問の回答本文を設問ごとに bg_question_answer へ残す', () => {
+    const logger = new ThemeBgLogger(
+      parseThemeBgQuery('?tbg=1&bg_view=office&bg_player=P1'),
+      3_000,
+    );
+    logger.recordQuestionAnswer('priority', 'Coding を優先した', 3_100);
+    logger.recordQuestionAnswer('play_feel', '4', 3_200);
+    logger.record('bg_answer_checkpoint', { answered: true, phase: 'pre-result' }, 3_210);
+
+    const answers = logger
+      .exportPayload()
+      .events.filter((event) => event.event === 'bg_question_answer');
+    expect(answers).toHaveLength(2);
+    expect(answers[0]).toMatchObject({
+      event: 'bg_question_answer',
+      caseIndex: 1,
+      caseId: 1,
+      policy: 'X',
+      questionId: 'priority',
+      questionText: THEME_BG_QUESTIONS.priority.text,
+      answer: 'Coding を優先した',
+      answerKind: 'text',
+      answeredAt: new Date(3_100).toISOString(),
+    });
+    expect(answers[1]).toMatchObject({
+      questionId: 'play_feel',
+      answer: '4',
+      answerKind: 'choice',
+      answeredAt: new Date(3_200).toISOString(),
+    });
+    const events = logger.exportPayload().events;
+    expect(events[events.length - 1]).toMatchObject({
+      event: 'bg_answer_checkpoint',
+      answered: true,
+    });
   });
 });

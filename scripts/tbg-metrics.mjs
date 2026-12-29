@@ -197,6 +197,7 @@ export function analyzeThemeBgLog(log) {
       X: byPolicy.X?.reviewHelp ?? null,
       Y: byPolicy.Y?.reviewHelp ?? null,
     },
+    questionAnswerCount: log.events.filter((event) => event.event === 'bg_question_answer').length,
   };
 }
 

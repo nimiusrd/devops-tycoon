@@ -66,6 +66,48 @@ export interface ThemeBgExport {
   events: ThemeBgEvent[];
 }
 
+export type ThemeBgQuestionId =
+  'priority' | 'cost' | 'review_help' | 'forecast_vs_actual' | 'play_diff' | 'play_feel';
+
+export interface ThemeBgQuestion {
+  id: ThemeBgQuestionId;
+  text: string;
+  kind: 'text' | 'choice';
+}
+
+export const THEME_BG_QUESTIONS: Record<ThemeBgQuestionId, ThemeBgQuestion> = {
+  priority: {
+    id: 'priority',
+    text: 'この体制では、どの工程を優先しましたか。',
+    kind: 'text',
+  },
+  cost: {
+    id: 'cost',
+    text: 'その代わりに、減らしたことや支払ったことは何ですか。',
+    kind: 'text',
+  },
+  review_help: {
+    id: 'review_help',
+    text: 'レビュー応援を使いましたか。使った場合、または使わなかった場合も、費用と作用する工程を書いてください。',
+    kind: 'text',
+  },
+  forecast_vs_actual: {
+    id: 'forecast_vs_actual',
+    text: '画面に出た出荷の「見込みの範囲」と「実測」は、それぞれ何を表していますか。',
+    kind: 'text',
+  },
+  play_diff: {
+    id: 'play_diff',
+    text: 'このプレイの 2 つの会社は、どう違う会社になりましたか。',
+    kind: 'text',
+  },
+  play_feel: {
+    id: 'play_feel',
+    text: '自分で作った会社だと感じましたか。1（まったく感じない）〜5（強く感じた）。',
+    kind: 'choice',
+  },
+};
+
 const POLICY_COPY: Record<ThemeBgPolicy, { title: string; line: string }> = {
   X: {
     title: '実装重視',
@@ -180,6 +222,22 @@ export class ThemeBgLogger {
   setCase(caseIndex: 1 | 2, policy: ThemeBgPolicy) {
     this.caseIndex = caseIndex;
     this.policy = policy;
+  }
+
+  recordQuestionAnswer(questionId: ThemeBgQuestionId, answer: string, now = Date.now()) {
+    const question = THEME_BG_QUESTIONS[questionId];
+    return this.record(
+      'bg_question_answer',
+      {
+        caseId: this.caseIndex,
+        questionId: question.id,
+        questionText: question.text,
+        answer,
+        answerKind: question.kind,
+        answeredAt: new Date(now).toISOString(),
+      },
+      now,
+    );
   }
 
   record(event: string, extra: Record<string, unknown> = {}, now = Date.now()) {

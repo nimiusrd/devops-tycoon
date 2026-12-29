@@ -11,11 +11,13 @@ import {
   resetThemeBgStorage,
   summarizeThemeBgForecast,
   summarizeThemeBgPlan,
+  THEME_BG_QUESTIONS,
   ThemeBgLogger,
   themeBgPolicies,
   themeBgPolicyCopy,
   type ThemeBgPanel,
   type ThemeBgPlan,
+  type ThemeBgQuestionId,
 } from '../prototypes/themeBg';
 import { Board } from '../render/Board';
 import { BOARD_VIEW } from '../render/boardScene';
@@ -179,6 +181,7 @@ export function ThemeBgLab() {
   const committedCases = useRef(new Set<1 | 2>());
   const startedCases = useRef(new Set<1 | 2>());
   const endedCases = useRef(new Set<1 | 2>());
+  const playEndLogged = useRef(false);
 
   const initial = useMemo(() => prepareOfficeBuild(start, start.roster, false), [start]);
   const setup = useMemo(
@@ -305,13 +308,21 @@ export function ThemeBgLab() {
     setPlayback({ ...playback, state: playback.plan.engine.snapshot() });
   };
 
+  const recordQuestion = (questionId: ThemeBgQuestionId, answer: string) => {
+    logger.recordQuestionAnswer(questionId, answer);
+  };
+
   const recordCheckpoint = () => {
+    recordQuestion('priority', priorityAnswer);
+    recordQuestion('cost', costAnswer);
+    recordQuestion('review_help', helpAnswer);
     const answered = [priorityAnswer, costAnswer, helpAnswer].every((value) => value.trim());
     logger.record('bg_answer_checkpoint', { answered, phase: 'pre-result' });
     setCheckpointDone(true);
   };
 
   const goToNextCase = () => {
+    recordQuestion('forecast_vs_actual', forecastAnswer);
     logger.record('bg_answer_checkpoint', {
       answered: !!forecastAnswer.trim(),
       phase: 'post-result',
@@ -332,7 +343,15 @@ export function ThemeBgLab() {
   };
 
   const exportLog = () => {
-    if (playComplete) {
+    if (playComplete && !playEndLogged.current) {
+      playEndLogged.current = true;
+      recordQuestion('forecast_vs_actual', forecastAnswer);
+      logger.record('bg_answer_checkpoint', {
+        answered: !!forecastAnswer.trim(),
+        phase: 'post-result',
+      });
+      recordQuestion('play_diff', playDiffAnswer);
+      recordQuestion('play_feel', playFeelAnswer);
       logger.record('bg_answer_checkpoint', {
         answered: !!playDiffAnswer.trim() && !!playFeelAnswer.trim(),
         phase: 'play-end',
@@ -621,18 +640,18 @@ export function ThemeBgLab() {
           </h2>
           <p>試走は tick 0 で止まっています。結果を見る前に答えてください。</p>
           <label className={styles.question}>
-            この体制では、どの工程を優先しましたか。
+            {THEME_BG_QUESTIONS.priority.text}
             <textarea
               value={priorityAnswer}
               onChange={(event) => setPriorityAnswer(event.target.value)}
             />
           </label>
           <label className={styles.question}>
-            その代わりに、減らしたことや支払ったことは何ですか。
+            {THEME_BG_QUESTIONS.cost.text}
             <textarea value={costAnswer} onChange={(event) => setCostAnswer(event.target.value)} />
           </label>
           <label className={styles.question}>
-            レビュー応援を使いましたか。使った場合、または使わなかった場合も、費用と作用する工程を書いてください。
+            {THEME_BG_QUESTIONS.review_help.text}
             <textarea value={helpAnswer} onChange={(event) => setHelpAnswer(event.target.value)} />
           </label>
           <button type="button" className="btn btn-primary" onClick={recordCheckpoint}>
@@ -645,7 +664,7 @@ export function ThemeBgLab() {
         <section className={styles.panel} aria-labelledby="tbg-after-trial">
           <h2 id="tbg-after-trial">試走後の確認</h2>
           <label className={styles.question}>
-            画面に出た出荷の「見込みの範囲」と「実測」は、それぞれ何を表していますか。
+            {THEME_BG_QUESTIONS.forecast_vs_actual.text}
             <textarea
               value={forecastAnswer}
               onChange={(event) => setForecastAnswer(event.target.value)}
@@ -658,14 +677,14 @@ export function ThemeBgLab() {
         <section className={styles.panel} aria-labelledby="tbg-play-end">
           <h2 id="tbg-play-end">このプレイの振り返り</h2>
           <label className={styles.question}>
-            このプレイの 2 つの会社は、どう違う会社になりましたか。
+            {THEME_BG_QUESTIONS.play_diff.text}
             <textarea
               value={playDiffAnswer}
               onChange={(event) => setPlayDiffAnswer(event.target.value)}
             />
           </label>
           <label className={styles.question}>
-            自分で作った会社だと感じましたか。1（まったく感じない）〜5（強く感じた）。
+            {THEME_BG_QUESTIONS.play_feel.text}
             <input
               inputMode="numeric"
               value={playFeelAnswer}

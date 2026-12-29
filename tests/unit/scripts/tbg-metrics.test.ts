@@ -77,6 +77,7 @@ describe('tbg-metrics', () => {
     expect(summary.operationsUntilCommit).toEqual([1, 2]);
     expect(summary.operationsPlayTotal).toBe(3);
     expect(summary.seriousIssues).toEqual([]);
+    expect(summary.questionAnswerCount).toBe(0);
   });
 
   it('同じ体制なら作り分け失敗、成果ガードと二重確定を検出する', () => {

@@ -12,9 +12,11 @@ import { assignMember, rankLabel, setAiAssigned } from '../sim/member';
 import type { RunState, WhatIfPreview as Preview } from '../sim/run/types';
 import { requestWhatIfState } from '../sim/run/whatIfClient';
 import type { WhatIfComputeInput } from '../sim/run/whatIfState';
+import { parseThemeBgQuery } from '../prototypes/themeBg';
 import { AspectStage } from './AspectStage';
 import styles from './OfficeBuildLab.module.css';
 import { ResponsiveModeProvider } from './responsiveMode';
+import { ThemeBgLab } from './ThemeBgLab';
 import { WebglStatusOverlay } from './WebglStatusOverlay';
 import { WhatIfPreview } from './WhatIfPreview';
 
@@ -394,9 +396,10 @@ function OfficeBuildTrial() {
 }
 
 export function OfficeBuildLab() {
+  const themeBg = parseThemeBgQuery(window.location.search).enabled;
   return (
     <ResponsiveModeProvider>
-      <OfficeBuildTrial />
+      {themeBg ? <ThemeBgLab /> : <OfficeBuildTrial />}
     </ResponsiveModeProvider>
   );
 }

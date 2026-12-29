@@ -1,0 +1,461 @@
+{
+  "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+  "playerId": "P1",
+  "variant": "B",
+  "view": "office",
+  "order": "xy",
+  "seed": "issue-736-office-build",
+  "startedAt": "2026-12-29T06:21:37.081Z",
+  "events": [
+    {
+      "event": "bg_case_start",
+      "seq": 1,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 1,
+      "policy": "X",
+      "elapsedMs": 26,
+      "initialPlan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": false
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 2,
+        "reviewCount": 1,
+        "benchCount": 0,
+        "aiCount": 1,
+        "reviewHelp": false
+      },
+      "budget": 45,
+      "reviewQueue": 10,
+      "incidents": 1
+    },
+    {
+      "event": "bg_member_select",
+      "seq": 2,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 1,
+      "policy": "X",
+      "elapsedMs": 764,
+      "memberId": "m0"
+    },
+    {
+      "event": "bg_ai_toggle",
+      "seq": 3,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 1,
+      "policy": "X",
+      "elapsedMs": 771,
+      "memberId": "m0",
+      "from": false,
+      "to": true
+    },
+    {
+      "event": "bg_plan_commit",
+      "seq": 4,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 1,
+      "policy": "X",
+      "elapsedMs": 871,
+      "duplicate": false,
+      "plan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 2,
+        "reviewCount": 1,
+        "benchCount": 0,
+        "aiCount": 2,
+        "reviewHelp": false
+      },
+      "budgetBefore": 45,
+      "budgetAfter": 45,
+      "reviewHelpApplied": false,
+      "forecast": {
+        "budget": 45,
+        "teamReviewQueue": 10,
+        "deliveredMin": 481,
+        "deliveredMax": 670,
+        "spreadMin": 0,
+        "spreadMax": 3,
+        "trials": 24
+      }
+    },
+    {
+      "event": "bg_answer_checkpoint",
+      "seq": 5,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 1,
+      "policy": "X",
+      "elapsedMs": 1901,
+      "answered": true,
+      "phase": "pre-result"
+    },
+    {
+      "event": "bg_trial_end",
+      "seq": 6,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 1,
+      "policy": "X",
+      "elapsedMs": 2114,
+      "delivered": 621,
+      "deliveredPerSprint": 621,
+      "sprints": 1,
+      "spread": 0,
+      "reviewQueueMax": 35,
+      "aiAssistedPct": 64,
+      "seniorHp": 14.719999999999779,
+      "seniorHpDelta": -85,
+      "actualPlan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 2,
+        "reviewCount": 1,
+        "benchCount": 0,
+        "aiCount": 2,
+        "reviewHelp": false
+      },
+      "committedPlan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 2,
+        "reviewCount": 1,
+        "benchCount": 0,
+        "aiCount": 2,
+        "reviewHelp": false
+      },
+      "planMatched": true
+    },
+    {
+      "event": "bg_answer_checkpoint",
+      "seq": 7,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 1,
+      "policy": "X",
+      "elapsedMs": 2613,
+      "answered": true,
+      "phase": "post-result"
+    },
+    {
+      "event": "bg_case_start",
+      "seq": 8,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 2630,
+      "initialPlan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": false
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "coding",
+            "aiAssigned": true
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 2,
+        "reviewCount": 1,
+        "benchCount": 0,
+        "aiCount": 1,
+        "reviewHelp": false
+      },
+      "budget": 45,
+      "reviewQueue": 10,
+      "incidents": 1
+    },
+    {
+      "event": "bg_member_select",
+      "seq": 9,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 3148,
+      "memberId": "m1"
+    },
+    {
+      "event": "bg_assign",
+      "seq": 10,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 3230,
+      "memberId": "m1",
+      "from": "coding",
+      "to": "review",
+      "aiRemoved": true
+    },
+    {
+      "event": "bg_policy_toggle",
+      "seq": 11,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 3346,
+      "selected": true,
+      "budgetAfter": 39
+    },
+    {
+      "event": "bg_plan_commit",
+      "seq": 12,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 3813,
+      "duplicate": false,
+      "plan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": false
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "review",
+            "aiAssigned": false
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 1,
+        "reviewCount": 2,
+        "benchCount": 0,
+        "aiCount": 0,
+        "reviewHelp": true
+      },
+      "budgetBefore": 45,
+      "budgetAfter": 39,
+      "reviewHelpApplied": true,
+      "forecast": {
+        "budget": 39,
+        "teamReviewQueue": 5,
+        "deliveredMin": 431,
+        "deliveredMax": 588,
+        "spreadMin": 0,
+        "spreadMax": 0,
+        "trials": 24
+      }
+    },
+    {
+      "event": "bg_answer_checkpoint",
+      "seq": 13,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 4342,
+      "answered": true,
+      "phase": "pre-result"
+    },
+    {
+      "event": "bg_trial_end",
+      "seq": 14,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 4487,
+      "delivered": 507,
+      "deliveredPerSprint": 507,
+      "sprints": 1,
+      "spread": 0,
+      "reviewQueueMax": 7,
+      "aiAssistedPct": 0,
+      "seniorHp": 27.630434782608766,
+      "seniorHpDelta": -72,
+      "actualPlan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": false
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "review",
+            "aiAssigned": false
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 1,
+        "reviewCount": 2,
+        "benchCount": 0,
+        "aiCount": 0,
+        "reviewHelp": true
+      },
+      "committedPlan": {
+        "members": [
+          {
+            "id": "m0",
+            "name": "アオイ",
+            "assignment": "coding",
+            "aiAssigned": false
+          },
+          {
+            "id": "m1",
+            "name": "レン",
+            "assignment": "review",
+            "aiAssigned": false
+          },
+          {
+            "id": "m2",
+            "name": "カエデ",
+            "assignment": "review",
+            "aiAssigned": false
+          }
+        ],
+        "codingCount": 1,
+        "reviewCount": 2,
+        "benchCount": 0,
+        "aiCount": 0,
+        "reviewHelp": true
+      },
+      "planMatched": true
+    },
+    {
+      "event": "bg_answer_checkpoint",
+      "seq": 15,
+      "sessionId": "c84ef2b8-4645-4fba-b261-d78fd3b0abee",
+      "playerId": "P1",
+      "variant": "B",
+      "seed": "issue-736-office-build",
+      "caseIndex": 2,
+      "policy": "Y",
+      "elapsedMs": 4647,
+      "answered": true,
+      "phase": "play-end"
+    }
+  ]
+}

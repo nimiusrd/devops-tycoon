@@ -25,7 +25,8 @@ export function createOfficeBuildStart(): RunPersistState {
   return start;
 }
 
-export function prepareOfficeBuild(
+/** 試走開始前の編成フェーズ。A の FormationGrid と見込み計算で共有する。 */
+export function prepareOfficeBuildSetup(
   start: RunPersistState,
   roster: RosterState,
   requestReviewHelp: boolean,
@@ -42,11 +43,25 @@ export function prepareOfficeBuild(
 
   const forecast = engine.whatIfComputeInput();
   if (!forecast) throw new Error('Office build preview requires setup');
-  engine.beginSetupSprint();
   return {
     engine,
     forecast: { ...forecast, teamReviewQueue: forecast.teamReviewQueue ?? 0 },
     reviewHelpApplied,
-    launch: engine.snapshot(),
+    setup: engine.snapshot(),
+  };
+}
+
+export function prepareOfficeBuild(
+  start: RunPersistState,
+  roster: RosterState,
+  requestReviewHelp: boolean,
+) {
+  const prepared = prepareOfficeBuildSetup(start, roster, requestReviewHelp);
+  prepared.engine.beginSetupSprint();
+  return {
+    engine: prepared.engine,
+    forecast: prepared.forecast,
+    reviewHelpApplied: prepared.reviewHelpApplied,
+    launch: prepared.engine.snapshot(),
   };
 }

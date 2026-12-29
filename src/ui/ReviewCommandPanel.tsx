@@ -9,6 +9,13 @@ import {
   type ReviewCommandAction,
 } from '../render/reviewCommandView';
 import { getWebglStatus } from '../render/webglStatus';
+import {
+  isTbfEnabled,
+  logTbfActionInspect,
+  logTbfFieldReconfirm,
+  type TbfFieldCloseReason,
+} from '../prototypes/tbfLog';
+import { canApplyAction } from '../sim/actions';
 import type { RunState } from '../sim/run/types';
 import type { InterventionOutcome, SprintState } from '../sim/types';
 
@@ -19,7 +26,7 @@ interface ReviewCommandPanelProps {
   game: GameHandle;
   onInspect: (id: ReviewCommandAction) => void;
   onDispatch: (id: ReviewCommandAction) => InterventionOutcome;
-  onClose: () => void;
+  onClose: (reason?: TbfFieldCloseReason) => void;
 }
 
 export function ReviewCommandPanel({
@@ -60,6 +67,9 @@ export function ReviewCommandPanel({
     setSelection({ id, confirmationKey });
     setMessage('');
     onInspect(id);
+    if (isTbfEnabled()) {
+      logTbfActionInspect(id, 'field', canApplyAction(id, sprint, state.org, state.sprintTick).ok);
+    }
   }
 
   function confirm() {
@@ -73,7 +83,7 @@ export function ReviewCommandPanel({
       current.zoom.level !== 'team' ||
       game.isReplayMode()
     ) {
-      onClose();
+      onClose('gone');
       return;
     }
     if (getWebglStatus() !== 'ready') {
@@ -90,6 +100,7 @@ export function ReviewCommandPanel({
     if (latest.confirmationKey !== selection.confirmationKey) {
       setSelection({ id: selection.id, confirmationKey: latest.confirmationKey });
       setMessage('現在の効果と代償を確認してから実行してください。');
+      if (isTbfEnabled()) logTbfFieldReconfirm(selection.id);
       return;
     }
     if (!latest.availability.canActivate) {
@@ -100,7 +111,7 @@ export function ReviewCommandPanel({
     confirmed.current = true;
     const outcome = onDispatch(selection.id);
     if (outcome.ok) {
-      onClose();
+      onClose('success');
     } else {
       confirmed.current = false;
       setMessage(
@@ -115,7 +126,7 @@ export function ReviewCommandPanel({
     if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    onClose();
+    onClose('esc');
   }
 
   return (
@@ -178,7 +189,7 @@ export function ReviewCommandPanel({
           </div>
         )}
         <div className="review-command-buttons">
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={() => onClose('cancel')}>
             {choice ? '取消' : '閉じる'}
           </button>
           {choice && (

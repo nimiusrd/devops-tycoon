@@ -31,6 +31,19 @@ import { planBossSlowMotion } from '../render/juicyEffects';
 import { reviewHellLiveMessage } from '../render/reviewHellAlert';
 import { liveComboCount } from '../render/sprintComboView';
 import { reviewQueueLength } from '../render/status';
+import { canApplyAction } from '../sim/actions';
+import {
+  isTbfEnabled,
+  logTbfActionInspect,
+  logTbfCardPlayed,
+  logTbfFieldClose,
+  logTbfFieldOpen,
+  logTbfIntervention,
+  observeTbfPlay,
+  updateTbfSnapshot,
+  type TbfFieldCloseReason,
+  type TbfPath,
+} from '../prototypes/tbfLog';
 import { BURN_TICKS } from '../sim/model';
 import { HAND_EXCHANGE_POLICY } from '../sim/cards';
 import { sprintPaddingGateMessage } from '../render/sprintPaddingGateView';
@@ -183,8 +196,13 @@ export function SprintScreen({
     id: ActionId | null;
   }>({ sprintId: null, id: null });
   const handleActionInspect = useCallback(
-    (id: ActionId | null) => setInspectedAction({ sprintId: state.currentSprintId, id }),
-    [state.currentSprintId],
+    (id: ActionId | null) => {
+      setInspectedAction({ sprintId: state.currentSprintId, id });
+      if (!id || !sprint || !isTbfEnabled()) return;
+      const available = canApplyAction(id, sprint, state.org, state.sprintTick).ok;
+      logTbfActionInspect(id, 'bar', available);
+    },
+    [sprint, state.currentSprintId, state.org, state.sprintTick],
   );
   const [reviewCommandEnabled] = useState(
     () =>
@@ -197,7 +215,8 @@ export function SprintScreen({
     action: ReviewCommandAction | null;
   } | null>(null);
   const reviewCommandTriggerRef = useRef<HTMLButtonElement>(null);
-  const closeReviewCommand = () => {
+  const closeReviewCommand = (reason: TbfFieldCloseReason = 'cancel') => {
+    logTbfFieldClose(reason);
     setReviewCommand(null);
     reviewCommandTriggerRef.current?.focus();
   };
@@ -351,7 +370,7 @@ export function SprintScreen({
   ]);
 
   const handleDispatch = useCallback(
-    (id: ActionId, target?: ActionTarget): InterventionOutcome => {
+    (id: ActionId, target?: ActionTarget, path: TbfPath = 'bar'): InterventionOutcome => {
       if (!sprint) return { ok: false, reason: 'complete' };
       // dispatchの同期区間だけを記録し、自然進行の差分を介入成果へ混ぜない。
       const beforeState = game?.getState();
@@ -371,6 +390,29 @@ export function SprintScreen({
               aiLiteracy: afterState.org.aiLiteracy - beforeState.org.aiLiteracy,
             }
           : undefined;
+      if (isTbfEnabled()) {
+        const afterSprint = afterState?.sprint ?? getSprintSnapshot() ?? sprint;
+        const afterOrg = afterState?.org ?? beforeState?.org;
+        updateTbfSnapshot({
+          sprint: afterSprint,
+          org: afterOrg ?? undefined,
+          tick: afterState?.sprintTick ?? state.sprintTick,
+          sprintId: state.currentSprintId,
+          seed: afterState?.seed ?? beforeState?.seed ?? null,
+        });
+        const processedCount =
+          outcome.effect?.reviewedCount ?? outcome.effect?.affectedTaskIds?.length ?? 0;
+        logTbfIntervention({
+          actionId: id,
+          path,
+          ok: outcome.ok,
+          reason: outcome.reason,
+          processedCount,
+          focusConsumed: Math.max(0, -(resourceChanges?.focus ?? 0)),
+          seniorHpConsumed: Math.max(0, -(resourceChanges?.seniorHp ?? 0)),
+          moraleConsumed: Math.max(0, -(resourceChanges?.morale ?? 0)),
+        });
+      }
       tickerFeedbackNonce.current += 1;
       setTickerFeedback({
         sprintId: state.currentSprintId,
@@ -451,7 +493,7 @@ export function SprintScreen({
   const handleDragComplete = useCallback(
     (target: ActionTarget) => {
       if (!armedId) return;
-      const outcome = handleDispatch(armedId, target);
+      const outcome = handleDispatch(armedId, target, 'drag');
       feedbackNonce.current += 1;
       setOutcomeFeedback({ id: armedId, outcome, nonce: feedbackNonce.current });
     },
@@ -476,10 +518,40 @@ export function SprintScreen({
   const handlePlayCard = useCallback(
     (deckIndex: number): CardPlayOutcome => {
       if (isPlaybackPaused(playbackSpeed)) return { ok: false, reason: 'paused' };
-      return onPlayCard(deckIndex);
+      const outcome = onPlayCard(deckIndex);
+      if (outcome.ok && isTbfEnabled()) {
+        const cardId = state.deck[deckIndex]?.defId ?? `deck:${deckIndex}`;
+        logTbfCardPlayed(cardId);
+      }
+      return outcome;
     },
-    [onPlayCard, playbackSpeed],
+    [onPlayCard, playbackSpeed, state.deck],
   );
+  useEffect(() => {
+    if (!sprint || !isTbfEnabled()) return;
+    observeTbfPlay({
+      seed: state.seed,
+      difficulty: state.difficulty,
+      speed: playbackSpeed,
+      phase: state.phase,
+      status: state.status,
+      sprintId: state.currentSprintId,
+      tick: state.sprintTick,
+      sprint,
+      org: state.org,
+    });
+  }, [
+    playbackSpeed,
+    sprint,
+    state.currentSprintId,
+    state.difficulty,
+    state.org,
+    state.phase,
+    state.seed,
+    state.sprintTick,
+    state.status,
+  ]);
+
   const handleExchangeCard = useCallback(
     (deckIndex: number): CardExchangeOutcome => {
       if (isPlaybackPaused(playbackSpeed)) return { ok: false, reason: 'paused' };
@@ -545,7 +617,10 @@ export function SprintScreen({
     reviewCommand.teamId === state.activeTeamId
       ? reviewCommand
       : null;
-  if (reviewCommand && !openReviewCommand) setReviewCommand(null);
+  if (reviewCommand && !openReviewCommand) {
+    logTbfFieldClose('gone');
+    setReviewCommand(null);
+  }
   const inspectedId =
     openReviewCommand?.action ??
     (inspectedAction.sprintId === state.currentSprintId ? inspectedAction.id : null);
@@ -713,8 +788,9 @@ export function SprintScreen({
                       panelId: REVIEW_COMMAND_PANEL_ID,
                       buttonRef: reviewCommandTriggerRef,
                       onToggle: () => {
-                        if (openReviewCommand) closeReviewCommand();
+                        if (openReviewCommand) closeReviewCommand('toggle');
                         else if (state.currentSprintId) {
+                          logTbfFieldOpen();
                           setReviewCommand({
                             sprintId: state.currentSprintId,
                             teamId: state.activeTeamId,
@@ -750,7 +826,7 @@ export function SprintScreen({
             game={game}
             onInspect={(action) => setReviewCommand({ ...openReviewCommand, action })}
             onDispatch={(id) => {
-              const outcome = handleDispatch(id);
+              const outcome = handleDispatch(id, undefined, 'field');
               // 320×568 の手札優先表示では出来事欄を出して介入結果へつなぐ。
               if (outcome.ok && narrowShort) setBottomRailPreference('controls');
               return outcome;
@@ -791,7 +867,7 @@ export function SprintScreen({
           paused={paused}
           armedId={armedId}
           onArm={setArmedId}
-          onAction={handleDispatch}
+          onAction={(id, target) => handleDispatch(id, target, 'bar')}
           assignAssignee={assignAssignee}
           onAssignAssigneeChange={setAssignAssignee}
           outcomeFeedback={outcomeFeedback}

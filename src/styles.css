@@ -10133,3 +10133,14 @@ body[data-tutorial-step='combo-gauge'] [data-testid='combo-gauge'] {
 :root[data-responsive-width='narrow'][data-responsive-height='short'] .setup-coder-confirm {
   padding: 0.5rem;
 }
+
+/* テーマBF 計測ログ。tbf=1 のときだけ描画し、リザルトより前面に置く。 */
+.tbf-log-export {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 40;
+  margin-left: 0;
+  min-width: 24px;
+  min-height: 24px;
+}

@@ -78,6 +78,7 @@ import {
 import { PersistenceNotice, PersistenceQuietChip } from './ui/PersistenceNotice';
 import { TabConflictAcknowledgedChip } from './ui/TabConflictNotice';
 import { WebglStatusOverlay } from './ui/WebglStatusOverlay';
+import { TbfLogExportButton } from './ui/TbfLogExportButton';
 import { QuarterReviewLazyMount } from './ui/QuarterReviewLazyMount';
 import { prefetchQuarterReviewScreen } from './ui/quarterReviewChunk';
 
@@ -1268,6 +1269,7 @@ function AppContentView({ game, run }: { game: GameHandle; run: UseRun }) {
         </p>
       ) : null}
       {phaseBody}
+      <TbfLogExportButton />
     </>
   );
 }

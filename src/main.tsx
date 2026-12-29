@@ -8,6 +8,7 @@ import { initializeReplayPersistence } from './state/replayPersistence';
 import { initializeRunPersistence } from './state/runPersistence';
 import './styles.css';
 import { applyVisualTokenCssVariables } from './render/visualTokens';
+import { initTbfLog } from './prototypes/tbfLog';
 
 // CSS と Pixi が同じ表示用トークンを参照するよう、DOM の描画開始前に custom property を注入する。
 applyVisualTokenCssVariables(document.documentElement);
@@ -58,6 +59,7 @@ if (experiment === 'agent-dat') {
     durableStorage: replayBoot.durableStorage,
   });
 
+  initTbfLog();
   root.render(
     <React.StrictMode>
       <AudioProvider>
